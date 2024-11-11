@@ -3,55 +3,143 @@ info:
   title: E-Commerce Order API
   description: This is the API documentation of the Order service.
   contact:
-    name: Dako Student Team X
-    email: dako-student@hm.edu
-    url: http://localhost:8084
+    name: Dako Student Team 1
+    email: zink@hm.edu
+    url: "http://localhost:8084"
   x-audience: external-public
   version: "1.0"
+
 paths:
-  /hello-resources:
+  /orders:
     get:
       tags:
         - Order Service
-      operationId: helloWorld
-      parameters:
-        - name: first_name
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: last_name
-          in: query
-          required: true
-          schema:
-            type: string
-
+      summary: Get all orders
+      description: Gets all orders of the logged in user.
+      operationId: getOrders
+      security:
+        - bearerAuth: []
       responses:
         200:
-          description: default response
+          description: Successful retrieval of orders
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HelloWorldData'
+                type: object
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+        401:
+          description: Unauthorized
+        500:
+          description: Server error
         default:
           description: Bad request
           content:
             "application/problem+json":
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-
+    post:
+      tags:
+        - Order Service
+      summary: Create an order
+      description: Creates a new order based on the submitted shopping cart.
+      operationId: createOrder
+      security:
+        - bearerAuth: []
+      requestBody:
+        description: Data for the order to be created
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+      responses:
+        201:
+          description: Order successfully created
+        400:
+          description: Invalid request
+        500:
+          description: Server error
+        default:
+          description: Bad request
+          content:
+            "application/problem+json":
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
+  /orders/{order_id}:
+    delete:
+      tags:
+        - Order Service
+      summary: Cancel an order
+      description: Cancels an order based on the order ID and releases the stocks again.
+      operationId: cancelOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Order canceled successfully
+        404:
+          description: Order not found
+        500:
+          description: Server error
+        default:
+          description: Bad request
+          content:
+            "application/problem+json":
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 components:
   securitySchemes:
-    BearerAuth:
+    bearerAuth:
       type: http
       scheme: bearer
+      bearerFormat: JWT
+
   schemas:
-    HelloWorldData:
+    Order:
       type: object
       properties:
-        first_name:
+        id:
           type: string
-        last_name:
+          description: ID of the order
+        user_id:
           type: string
-security:
-  - BearerAuth: [ ]
+          description: ID of the user
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        status:
+          type: string
+          description: Status of the order (e.g., "PENDING", "COMPLETED", "CANCELLED")
+
+    OrderItem:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: ID of the ordered product
+        quantity:
+          type: integer
+          format: int32
+          description: Order quantity
+
+    OrderRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        user_id:
+          type: string
+          description: ID of the user

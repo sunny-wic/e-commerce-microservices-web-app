@@ -1,7 +1,9 @@
 package edu.hm.dako.ecommerce;
 
 import edu.hm.dako.OrderServiceApi;
-import edu.hm.dako.model.HelloWorldData;
+import edu.hm.dako.model.GetOrders200Response;
+//import edu.hm.dako.model.HelloWorldData;
+import edu.hm.dako.model.OrderRequest;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -20,7 +22,7 @@ public class OrderService implements OrderServiceApi {
     @Inject
     private DBService dbService;
 
-    @Override
+    /*@Override
     public HelloWorldData helloWorld(final String firstName, final String lastName, final String authorizationHeaderValue) {
         validateToken(authorizationHeaderValue);
 
@@ -37,9 +39,9 @@ public class OrderService implements OrderServiceApi {
         handlePersistenceIfRequired(helloWorldData);
 
         return helloWorldData;
-    }
+    }*/
 
-    private void handlePersistenceIfRequired(final HelloWorldData helloWorldData) {
+    /*private void handlePersistenceIfRequired(final HelloWorldData helloWorldData) {
         TestEntity testEntity = dbService.createEntity(helloWorldData.getFirstName() + " "
                 + helloWorldData.getLastName());
 
@@ -49,7 +51,7 @@ public class OrderService implements OrderServiceApi {
 
         // removing an entity dbService.removeEntity(testEntity);
         // getting a specific entity dbService.getEntity(2l);
-    }
+    }*/
 
     private void validateToken(final String authorizationHeaderValue) {
         // ApiClient apiClient = new ApiClient();
@@ -58,5 +60,20 @@ public class OrderService implements OrderServiceApi {
         LOGGER.info("Need to validate token " + authorizationHeaderValue);
         // extract token fromauthorizationHeaderValue
         //authenticationServiceApi.validate(token); -- once possible
+    }
+
+    @Override
+    public void cancelOrder(String orderId, String authorizationHeaderValue) {
+
+    }
+
+    @Override
+    public void createOrder(OrderRequest orderRequest, String authorizationHeaderValue) {
+
+    }
+
+    @Override
+    public GetOrders200Response getOrders(String authorizationHeaderValue) {
+        return null;
     }
 }
