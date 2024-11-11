@@ -2,7 +2,7 @@ package edu.hm.dako.ecommerce;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import edu.hm.dako.checkout.model.HelloWorldData;
+//import edu.hm.dako.checkout.model.HelloWorldData;
 import io.smallrye.reactive.messaging.annotations.Blocking;
 import io.smallrye.reactive.messaging.ce.IncomingCloudEventMetadata;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -52,9 +52,9 @@ public class KafkaMessageConsumer {
                 cloudEventMetadata.getData()));
 
         // parse data object from cloud event - necessary if MDA is used, not when EDA is used
-        HelloWorldData checkoutHelloWorldData = objectMapper.readValue(cloudEventMetadata.getData(), HelloWorldData.class);
+       // HelloWorldData checkoutHelloWorldData = objectMapper.readValue(cloudEventMetadata.getData(), HelloWorldData.class);
 
-        LOGGER.info("Successfully parsed data received from Checkout " + checkoutHelloWorldData);
+        //LOGGER.info("Successfully parsed data received from Checkout " + checkoutHelloWorldData);
 
         // Create Entity if DB Persistence should be used
         dbService.createEntity(cloudEventMetadata.getData());
