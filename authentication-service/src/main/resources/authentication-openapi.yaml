@@ -131,5 +131,6 @@ components:
           example: true, false
           description: returns true if token is valid, returns false if token is not valid
 
+
 security:
   - BearerAuth: [ ]
