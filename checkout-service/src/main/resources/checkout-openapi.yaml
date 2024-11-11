@@ -267,5 +267,6 @@ components:
         phone:
           type: string
 
+
 security:
   - BearerAuth: []
