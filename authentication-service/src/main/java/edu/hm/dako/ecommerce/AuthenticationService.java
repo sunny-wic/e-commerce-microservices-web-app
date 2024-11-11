@@ -4,6 +4,7 @@ import edu.hm.dako.AuthenticationServiceApi;
 import edu.hm.dako.model.LoginPostData;
 import edu.hm.dako.model.LoginResultData;
 import edu.hm.dako.model.UserData;
+import edu.hm.dako.model.ValidateTokenResponse;
 import io.quarkus.security.UnauthorizedException;
 import io.smallrye.jwt.build.Jwt;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -47,6 +48,16 @@ public class AuthenticationService implements AuthenticationServiceApi {
         } else {
             throw new UnauthorizedException("Unauthenticated");
         }
+    }
+
+    @Override
+    public void register(LoginPostData loginPostData, String authorizationHeaderValue) {
+
+    }
+
+    @Override
+    public ValidateTokenResponse validateToken(String authorizationHeaderValue) {
+        return null;
     }
 
     private boolean checkIfLoginDataIsValid(final LoginPostData loginPostData) {
