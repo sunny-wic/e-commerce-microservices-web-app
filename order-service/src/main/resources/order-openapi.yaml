@@ -142,4 +142,4 @@ components:
             $ref: '#/components/schemas/OrderItem'
         user_id:
           type: string
-          description: ID of the user
+          description: ID of user
