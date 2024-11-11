@@ -2,7 +2,7 @@ package edu.hm.dako.ecommerce;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import edu.hm.dako.CheckoutServiceApi;
-import edu.hm.dako.model.HelloWorldData;
+import edu.hm.dako.model.*;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -23,23 +23,6 @@ public class CheckoutService implements CheckoutServiceApi {
     @Inject
     private KafkaService kafkaService;
 
-    @Override
-    public HelloWorldData helloWorld(final String firstName, final String lastName, final String authorizationHeaderValue) {
-        validateToken(authorizationHeaderValue);
-
-        // TODO implement services
-        HelloWorldData helloWorldData = new HelloWorldData();
-
-        // set firstname passed by the client as query parameter to the response body
-        helloWorldData.setFirstName(firstName);
-        // set lastname passed by the client as query parameter to the response body
-        helloWorldData.setLastName(lastName);
-
-        sendMessage(helloWorldData);
-
-        return helloWorldData;
-    }
-
     private void validateToken(final String authorizationHeaderValue) {
         // ApiClient apiClient = new ApiClient();
         // apiClient.setBasePath("http://localhost:8081");
@@ -50,11 +33,33 @@ public class CheckoutService implements CheckoutServiceApi {
         //authenticationServiceApi.validate(token); -- once possible
     }
 
-    private void sendMessage(final HelloWorldData helloWorldData) {
-        try {
-            kafkaService.publishCloudEvent(helloWorldData);
-        } catch (JsonProcessingException e) {
-            LOGGER.log(Level.SEVERE, "Could not publish cloud event " + e.getMessage(), e);
-        }
+    @Override
+    public void cancelOrder(String orderId, String authorizationHeaderValue) {
+
+    }
+
+    @Override
+    public void cancelReservation(String reservationId, String authorizationHeaderValue) {
+
+    }
+
+    @Override
+    public OrderResponse completeCheckout(CheckoutRequest checkoutRequest, String authorizationHeaderValue) {
+        return null;
+    }
+
+    @Override
+    public OrderResponse createOrder(OrderRequest orderRequest, String authorizationHeaderValue) {
+        return null;
+    }
+
+    @Override
+    public ReservationResponse createReservation(ReservationRequest reservationRequest, String authorizationHeaderValue) {
+        return null;
+    }
+
+    @Override
+    public OrderDetails getOrder(String orderId, String authorizationHeaderValue) {
+        return null;
     }
 }
