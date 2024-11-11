@@ -16,6 +16,7 @@ import java.util.logging.Logger;
  * This class implements the REST endpoints described in the
  * src/main/resources/authentication-openapi.yaml Open API specification.
  */
+
 @ApplicationScoped
 @Transactional
 public class AuthenticationService implements AuthenticationServiceApi {
