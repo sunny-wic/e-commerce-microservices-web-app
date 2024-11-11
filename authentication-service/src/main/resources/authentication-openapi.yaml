@@ -3,8 +3,8 @@ info:
   title: E-Commerce Authentication API
   description: This is the API documentation of the Authentication service.
   contact:
-    name: Dako Student Team X
-    email: dako-student@hm.edu
+    name: Dako Student Team 1
+    email: florian.schiller@hm.edu
     url: http://localhost:8081
   x-audience: external-public
   version: "1.0"
@@ -19,20 +19,79 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LoginPostData'
-
       responses:
         200:
-          description: default response
+          description: User successfully logged in
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoginResultData'
+        400:
+          description: Invalid input data (missing email or password)
+        401:
+          description: Unauthorized (Invalid login data)
+        500:
+          description: Unexpected internal server error
         default:
           description: Bad request
           content:
             "application/problem+json":
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
+
+  /register-users:
+    post:
+      tags:
+        - Authentication Service
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginPostData'
+      responses:
+        201:
+          description: User successfully registered
+        400:
+          description: Invalid input data (missing a field or mail already in use)
+        500:
+          description: Unexpected internal server error
+        default:
+          description: Bad request
+          content:
+            "application/problem+json":
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
+
+  /validate-tokens:
+    get:
+      tags:
+        - Authentication Service
+      operationId: validateToken
+      responses:
+        200:
+          description: valid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidateTokenResponse'
+        401:
+          description: Unauthorized - token expired or invalid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidateTokenResponse'
+
+        500:
+          description: Unexpected internal server error
+        default:
+          description: Bad request
+          content:
+            "application/problem+json":
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
+
+
 
 components:
   securitySchemes:
@@ -64,5 +123,14 @@ components:
           format: int32
         id:
           type: string
+    ValidateTokenResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          example: true, false
+          description: returns true if token is valid, returns false if token is not valid
+
+
 security:
   - BearerAuth: [ ]
