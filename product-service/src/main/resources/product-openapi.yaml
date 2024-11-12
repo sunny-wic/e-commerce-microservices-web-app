@@ -62,8 +62,16 @@ paths:
           description: Product was added successfully.
         400:
           description: Bad request - invalid input data.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         401:
-          description: Operation denied, user is not authorized.
+          description: Operation denied, user is not authorized or JWT token is required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 
   /reserve-products:
     post:
@@ -94,8 +102,16 @@ paths:
                 $ref: '#/components/schemas/reservationResponse'
         401:
           description: Unauthorized - JWT token required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         400:
           description: Bad request - invalid product or amount.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 
   /confirm-reservations:
     post:
@@ -126,6 +142,16 @@ paths:
                 $ref: '#/components/schemas/confirmReservationResponse'
         401:
           description: Unauthorized - JWT token required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
+        404:
+          description: Reservation not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 
   /reservations:
     delete:
@@ -153,8 +179,16 @@ paths:
           description: Reservation canceled successfully.
         401:
           description: Unauthorized - JWT token required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         404:
           description: Reservation not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 
 components:
   securitySchemes:
