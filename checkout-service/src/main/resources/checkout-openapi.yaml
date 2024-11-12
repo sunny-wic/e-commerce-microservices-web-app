@@ -147,7 +147,7 @@ paths:
       description: Cancel an order to release any associated inventory and prevent shipment.
       operationId: cancelOrder
       parameters:
-        - name: order_id
+        - name: order_id 
           in: query
           required: true
           schema:
