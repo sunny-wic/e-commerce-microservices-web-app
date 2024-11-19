@@ -1,8 +1,8 @@
 package edu.hm.dako.ecommerce;
 
 import edu.hm.dako.AuthenticationServiceApi;
-import edu.hm.dako.model.LoginPostData;
 import edu.hm.dako.model.LoginResultData;
+import edu.hm.dako.model.LoginInfo;
 import edu.hm.dako.model.UserData;
 import io.quarkus.security.UnauthorizedException;
 import io.smallrye.jwt.build.Jwt;
@@ -23,21 +23,19 @@ public class AuthenticationService implements AuthenticationServiceApi {
             .getLogger(AuthenticationService.class.getName());
 
     @Override
-    public LoginResultData login(final LoginPostData loginPostData,
-                                 final String authorizationHeaderValue /* not used */) {
-
-        if (checkIfLoginDataIsValid(loginPostData)) {
+    public LoginResultData login(LoginInfo loginInfo, String authorizationHeaderValue) {
+        if (checkIfLoginInfoIsValid(loginInfo)) {
             LoginResultData loginResultData = new LoginResultData();
             String token =
                     Jwt.issuer("http://localhost:8081/")
-                            .upn(loginPostData.getEmail())
+                            .upn(loginInfo.getEmail())
                             .sign();
 
             loginResultData.setAccessToken(token);
             UserData userData = new UserData();
-            userData.setEmail(loginPostData.getEmail());
+            userData.setEmail(loginInfo.getEmail());
             userData.setId("1");
-            if (loginPostData.getEmail().startsWith("admin")) {
+            if (loginInfo.getEmail().startsWith("admin")) {
                 userData.setAccessLevel(0);
             } else {
                 userData.setAccessLevel(1);
@@ -50,7 +48,7 @@ public class AuthenticationService implements AuthenticationServiceApi {
     }
 
     @Override
-    public void register(LoginPostData loginPostData, String authorizationHeaderValue) {
+    public void register(LoginInfo loginInfo, String authorizationHeaderValue) {
 
     }
 
@@ -59,8 +57,8 @@ public class AuthenticationService implements AuthenticationServiceApi {
 
     }
 
-    private boolean checkIfLoginDataIsValid(final LoginPostData loginPostData) {
-        LOGGER.info("Need to check if login data is valid " + loginPostData);
+    private boolean checkIfLoginInfoIsValid(final LoginInfo userCredentials) {
+        LOGGER.info("Need to check if login data is valid " + userCredentials);
         return true; //TODO implement validation
     }
 

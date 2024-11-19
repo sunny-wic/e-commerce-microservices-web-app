@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.hm.dako.ApiClient;
 import edu.hm.dako.ApiException;
 import edu.hm.dako.authentication.AuthenticationServiceApi;
-import edu.hm.dako.authentication.model.LoginPostData;
+import edu.hm.dako.authentication.model.LoginInfo;
 import edu.hm.dako.authentication.model.LoginResultData;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -183,8 +183,8 @@ public class AggregationService {
         AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
 
         // Translate Frontend Data Model to Backend Data Model
-        LoginPostData loginPostData = mapUserCredentialsToLoginPostData(userCredentials);
-        LoginResultData loginResultData = authenticationServiceApi.login(loginPostData);
+        LoginInfo loginInfo = mapUserCredentialsToLoginInfo(userCredentials);
+        LoginResultData loginResultData = authenticationServiceApi.login(loginInfo);
 
         // Translate backend Data Model to Frontend Data Model
         return mapLoginResultDataToUserData(loginResultData);
@@ -197,11 +197,11 @@ public class AggregationService {
      * @param userCredentials - user credentials received by the frontend.
      * @return the LoginPostData model containing the user credentials.
      */
-    private LoginPostData mapUserCredentialsToLoginPostData(final UserCredentials userCredentials) {
-        LoginPostData loginPostData = new LoginPostData();
-        loginPostData.setEmail(userCredentials.getEmail());
-        loginPostData.setPassword(userCredentials.getPassword());
-        return loginPostData;
+    private LoginInfo mapUserCredentialsToLoginInfo(final UserCredentials userCredentials) {
+        LoginInfo loginInfo = new LoginInfo();
+        loginInfo.setEmail(userCredentials.getEmail());
+        loginInfo.setPassword(userCredentials.getPassword());
+        return loginInfo;
     }
 
     /**
