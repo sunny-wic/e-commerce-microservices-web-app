@@ -36,8 +36,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-
-  /add-products:
     post:
       tags:
         - Product Service
@@ -62,14 +60,22 @@ paths:
           description: Product was added successfully.
         400:
           description: Bad request - invalid input data.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         401:
-          description: Operation denied, user is not authorized.
+          description: Operation denied, user is not authorized or JWT token is required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 
   /reserve-products:
     post:
       tags:
         - Product Service
-      description: Add product item with specified quantity to cart for checkout.
+      description: Reserves specified product items and quantities for a user, adding them to cart for potential checkout.
       operationId: reserveProduct
       security:
         - BearerAuth: []
@@ -94,8 +100,16 @@ paths:
                 $ref: '#/components/schemas/reservationResponse'
         401:
           description: Unauthorized - JWT token required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         400:
           description: Bad request - invalid product or amount.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 
   /confirm-reservations:
     post:
@@ -126,12 +140,22 @@ paths:
                 $ref: '#/components/schemas/confirmReservationResponse'
         401:
           description: Unauthorized - JWT token required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
+        404:
+          description: Reservation not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 
   /reservations:
     delete:
       tags:
         - Product Service
-      description: Cancels an existing reservation.
+      description: Updates inventory by canceling reserved stock.
       operationId: cancelReservation
       parameters:
         - name: reservation_id
@@ -139,7 +163,7 @@ paths:
           required: true
           schema:
             type: string
-          description: The ID of the reservation to cancel.
+          description: The ID of the reservation to update stock for.
       security:
         - BearerAuth: []
       responses:
@@ -153,8 +177,16 @@ paths:
           description: Reservation canceled successfully.
         401:
           description: Unauthorized - JWT token required.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         404:
           description: Reservation not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 
 components:
   securitySchemes:
@@ -179,7 +211,7 @@ components:
         price_per_item:
           type: number
           format: float
-        short_discription:
+        short_description:
           type: string
           description: Short description about the product item
         description:
@@ -199,7 +231,7 @@ components:
           type: integer
           format: int32
           description: Number of available stocks
-        short_discription:
+        short_description:
           type: string
           description: Short description about the product item
         description:
