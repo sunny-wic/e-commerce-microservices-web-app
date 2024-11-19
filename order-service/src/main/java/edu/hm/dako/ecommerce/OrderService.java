@@ -1,9 +1,7 @@
 package edu.hm.dako.ecommerce;
 
 import edu.hm.dako.OrderServiceApi;
-import edu.hm.dako.model.GetOrders200Response;
-//import edu.hm.dako.model.HelloWorldData;
-import edu.hm.dako.model.OrderRequest;
+import edu.hm.dako.model.OrdersResponse;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -68,12 +66,12 @@ public class OrderService implements OrderServiceApi {
     }
 
     @Override
-    public void createOrder(OrderRequest orderRequest, String authorizationHeaderValue) {
-
-    }
-
-    @Override
-    public GetOrders200Response getOrders(String authorizationHeaderValue) {
+    public OrdersResponse getOrders(String authorizationHeaderValue) {
         return null;
     }
+
+    //@Override
+    /*public GetOrders200Response getOrders(String authorizationHeaderValue) {
+        return null;
+    }*/
 }

@@ -3,7 +3,7 @@ info:
   title: E-Commerce Order API
   description: This is the API documentation of the Order service.
   contact:
-    name: Dako Student Team 1
+    name: David Zink Team 1
     email: zink@hm.edu
     url: "http://localhost:8084"
   x-audience: external-public
@@ -25,58 +25,14 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  orders:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Order'
+                $ref: '#/components/schemas/OrdersResponse'
+
         401:
           description: Unauthorized
           content:
             application/problem+json:
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-
-        500:
-          description: Server error
-          content:
-            application/problem+json:
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-
-        default:
-          description: Bad request
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-
-    post:
-      tags:
-        - Order Service
-      summary: Create an order
-      description: Creates a new order based on the submitted shopping cart.
-      operationId: createOrder
-      security:
-        - bearerAuth: []
-      requestBody:
-        description: Data for the order to be created
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderRequest'
-      responses:
-        201:
-          description: Order successfully created
-        400:
-          description: Invalid request
-          content:
-            application/problem+json:
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-
         500:
           description: Server error
           content:
@@ -109,6 +65,18 @@ paths:
       responses:
         204:
           description: Order canceled successfully
+        401:
+          description: Invalid token
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
+        403:
+          description: Token is valid but Client tries to use a resource that is not his
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         404:
           description: Order not found
           content:
@@ -147,6 +115,9 @@ components:
         user_id:
           type: string
           description: ID of the user
+        reservation_id:
+          type: string
+          description: ID of the product reservation
         items:
           type: array
           items:
@@ -161,18 +132,25 @@ components:
         product_id:
           type: string
           description: ID of the ordered product
+        product_name:
+          type: string
+          description: Name of product
+        product_type:
+          type: string
+          description: Type of product
+        product_price:
+          type: integer
+          format: int32
+          description: Price of product
         quantity:
           type: integer
           format: int32
           description: Order quantity
 
-    OrderRequest:
+    OrdersResponse:
       type: object
       properties:
-        items:
+        orders:
           type: array
           items:
-            $ref: '#/components/schemas/OrderItem'
-        user_id:
-          type: string
-          description: ID of user
+            $ref: '#/components/schemas/Order'
