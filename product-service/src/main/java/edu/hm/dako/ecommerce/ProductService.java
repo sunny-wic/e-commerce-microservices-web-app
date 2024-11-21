@@ -34,25 +34,28 @@ public class ProductService implements ProductServiceApi {
     }
 
     @Override
-    public ConfirmReservationResponse confirmReservations(ConfirmReservationRequest confirmReservationRequest, String authorizationHeaderValue) {
+    public ProductLists getProducts(String authorizationHeaderValue) {
         return null;
     }
 
     @Override
-    public void cancelReservation(String reservationId, String authorizationHeaderValue) {
+    public void reserveProduct(Reservations reservations, String authorizationHeaderValue) {
+
     }
 
     @Override
-    public ReservationResponse reserveProduct(ReservationRequest reservationRequest, String authorizationHeaderValue) {
+    public void addProduct(Products addProduct, String authorizationHeaderValue) {
+
+    }
+
+    @Override
+    public void cancelReservation(String id, CancelReservationRequest cancelReservationRequest, String authorizationHeaderValue) {
+
+    }
+
+    @Override
+    public Reservations confirmReservations(String id, ConfirmReservationsRequest confirmReservationsRequest, String authorizationHeaderValue) {
         return null;
     }
 
-    @Override
-    public Products getProducts(String authorizationHeaderValue) {
-        return null;
-    }
-
-    @Override
-    public void addProduct(AddProduct addProduct, String authorizationHeaderValue) {
-    }
 }
