@@ -18,7 +18,7 @@ paths:
       description: Gets all orders of the logged-in user.
       operationId: getOrders
       security:
-        - bearerAuth: []
+        - bearerAuth: [ ]
       responses:
         200:
           description: Successful retrieval of orders
@@ -55,7 +55,7 @@ paths:
       description: Cancels an order based on the order ID and releases the stocks again.
       operationId: cancelOrder
       security:
-        - bearerAuth: []
+        - bearerAuth: [ ]
       parameters:
         - name: order_id
           in: path
@@ -119,6 +119,7 @@ components:
           type: string
           description: ID of the product reservation
         items:
+          description: Contains the items of the order
           type: array
           items:
             $ref: '#/components/schemas/OrderItem'
@@ -138,9 +139,12 @@ components:
         product_type:
           type: string
           description: Type of product
+        short_description:
+          type: string
+          description: Short description of product
         product_price:
-          type: integer
-          format: int32
+          type: number
+          format: double
           description: Price of product
         quantity:
           type: integer
