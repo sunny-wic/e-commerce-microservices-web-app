@@ -1,6 +1,8 @@
 package edu.hm.dako.ecommerce;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
 import java.util.List;
@@ -13,7 +15,9 @@ import java.util.List;
 @Entity
 public class OrderEntity {
 
-    private String orderId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long orderId;
     private String userId;
     private String reservationId;
     private List<OrderItemEntity> orderItemEntities;
@@ -34,7 +38,7 @@ public class OrderEntity {
      * @param orderItemEntities the list of items in the order.
      * @param status            the status of the order (e.g., "pending", "shipped").
      */
-    public OrderEntity(final String orderId, final String userId, final String reservationId,
+    public OrderEntity(final Long orderId, final String userId, final String reservationId,
                        final List<OrderItemEntity> orderItemEntities, final String status) {
         this.orderId = orderId;
         this.userId = userId;
@@ -49,7 +53,7 @@ public class OrderEntity {
      * @return the unique identifier of the order.
      */
     @Id
-    public String getOrderId() {
+    public Long getOrderId() {
         return orderId;
     }
 
@@ -58,7 +62,7 @@ public class OrderEntity {
      *
      * @param orderId the unique identifier of the order.
      */
-    public void setOrderId(final String orderId) {
+    public void setOrderId(final Long orderId) {
         this.orderId = orderId;
     }
 

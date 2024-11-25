@@ -5,7 +5,12 @@ import edu.hm.dako.model.OrdersResponse;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.jose4j.jwt.JwtClaims;
+import org.jose4j.jwt.MalformedClaimException;
+import org.jose4j.jwt.consumer.InvalidJwtException;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.logging.Logger;
 
 /**
@@ -20,44 +25,9 @@ public class OrderService implements OrderServiceApi {
     @Inject
     private DBService dbService;
 
-    /*@Override
-    public HelloWorldData helloWorld(final String firstName, final String lastName, final String authorizationHeaderValue) {
-        validateToken(authorizationHeaderValue);
-
-        // TODO implement services
-        HelloWorldData helloWorldData = new HelloWorldData();
-
-        // set firstname passed by the client as query parameter to the response body
-        helloWorldData.setFirstName(firstName);
-        // set lastname passed by the client as query parameter to the response body
-        helloWorldData.setLastName(lastName);
-
-        // in case the service needs to persist data, e.g., products, or orders this method contains an example on how
-        // to do this.
-        handlePersistenceIfRequired(helloWorldData);
-
-        return helloWorldData;
-    }*/
-
-    /*private void handlePersistenceIfRequired(final HelloWorldData helloWorldData) {
-        TestEntity testEntity = dbService.createEntity(helloWorldData.getFirstName() + " "
-                + helloWorldData.getLastName());
-
-        LOGGER.info("Wrote Entity to DB with generated ID " + testEntity.getId());
-
-        LOGGER.info("So far we have " + dbService.getAllEntitiesFromDB().size() + " entities in the DB");
-
-        // removing an entity dbService.removeEntity(testEntity);
-        // getting a specific entity dbService.getEntity(2l);
-    }*/
-
-    private void validateToken(final String authorizationHeaderValue) {
-        // ApiClient apiClient = new ApiClient();
-        // apiClient.setBasePath("http://localhost:8081");
-        // AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+    private boolean validateToken(final String authorizationHeaderValue) {
         LOGGER.info("Need to validate token " + authorizationHeaderValue);
-        // extract token fromauthorizationHeaderValue
-        //authenticationServiceApi.validate(token); -- once possible
+        return true;
     }
 
     @Override
@@ -67,6 +37,32 @@ public class OrderService implements OrderServiceApi {
 
     @Override
     public OrdersResponse getOrders(String authorizationHeaderValue) {
-        return null;
+
+        validateToken(authorizationHeaderValue);
+        OrdersResponse ordersResponse = new OrdersResponse();
+        return ordersResponse;
+    }
+
+    public JwtClaims parseJwtToken(String authorizationHeaderValue) throws InvalidJwtException {
+        String extractedToken = extractTokenFromAuthorizationHeaderValue(authorizationHeaderValue);
+        String tokenInfo = new String(Base64.getUrlDecoder().decode(extractedToken.split("\\.")[1]),
+                StandardCharsets.UTF_8);
+        return JwtClaims.parse(tokenInfo);
+    }
+
+    public String extractTokenFromAuthorizationHeaderValue(String authorizationHeaderValue) {
+        String extractedToken = authorizationHeaderValue;
+        if (authorizationHeaderValue.startsWith("Bearer")) {
+            extractedToken = authorizationHeaderValue.substring("Bearer ".length());
+        }
+        return extractedToken;
+    }
+
+    public String extractEmailFromJwt(String authorizationHeaderValue) throws InvalidJwtException, MalformedClaimException {
+        // JWT parsen
+        JwtClaims claims = parseJwtToken(authorizationHeaderValue);
+
+        // E-Mail-Adresse aus den Claims extrahieren
+        return (String) claims.getClaimValue("email");
     }
 }

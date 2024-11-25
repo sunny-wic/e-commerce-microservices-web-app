@@ -3,6 +3,7 @@ package edu.hm.dako.ecommerce;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
 
@@ -38,6 +39,19 @@ public class DBService {
         return gift;
     }
 
+    public void createOrder(OrderEntity order) {
+        EntityTransaction transaction = em.getTransaction();
+        try {
+            transaction.begin(); // Transaktion starten
+            em.persist(order); // OrderEntity speichern
+            transaction.commit(); // Transaktion committen
+        } catch (Exception e) {
+            if (transaction.isActive()) {
+                transaction.rollback(); // Rollback bei Fehlern
+            }
+        }
+    }
+
     /**
      * This is an example method to fetch an entity from the database via id.
      *
@@ -48,13 +62,17 @@ public class DBService {
         return em.find(TestEntity.class, id);
     }
 
+    public OrderEntity getOrderById(final Long orderId) {
+        return em.find(OrderEntity.class, orderId);
+    }
+
     /**
      * This is an example method to delete an entity from the database.
      *
-     * @param entity - the entity that should be deleted
+     * @param orderId - the entity that should be deleted
      */
-    public void removeEntity(final TestEntity entity) {
-        em.remove(entity);
+    public void removeOrderEntityById(final Long orderId) {
+        em.remove(getOrderById(orderId));
     }
 
     /**
@@ -62,8 +80,10 @@ public class DBService {
      *
      * @return a List containing all entities from the database
      */
-    public List<TestEntity> getAllEntitiesFromDB() {
-        Query query = em.createQuery("select t from " + TestEntity.class.getName() + " t", TestEntity.class);
+    public List<OrderEntity> getAllOrderEntitiesFromDB(final String userId) {
+        Query query = em.createQuery("select t from " + OrderEntity.class.getName()
+                + " t where t.userId = :userId", OrderEntity.class);
+        query.setParameter("userId", userId);
         return query.getResultList();
     }
 
