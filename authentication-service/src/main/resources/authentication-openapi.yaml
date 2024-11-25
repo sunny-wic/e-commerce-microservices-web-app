@@ -38,12 +38,6 @@ paths:
             "application/problem+json":
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-        500:
-          description: Unexpected internal server error
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         default:
           description: Bad request
           content:
@@ -60,12 +54,6 @@ paths:
           description: token is valid
         401:
           description: Unauthorized - token invalid or expired
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-        500:
-          description: Unexpected internal server error
           content:
             "application/problem+json":
               schema:
@@ -91,13 +79,13 @@ paths:
         204:
           description: User successfully registered
         400:
-          description: Invalid input data (missing a field or mail already in use)
+          description: Invalid input data (provided email is already in use)
           content:
             "application/problem+json":
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-        500:
-          description: Unexpected internal server error
+        409:
+          description: Invalid input data (email or password missing)
           content:
             "application/problem+json":
               schema:
@@ -130,18 +118,5 @@ components:
       properties:
         access_token:
           type: string
-        user:
-          $ref: '#/components/schemas/UserData'
-    UserData:
-      type: object
-      properties:
-        email:
-          type: string
-        access_level:
-          type: integer
-          format: int32
-        id:
-          type: string
-
 security:
   - BearerAuth: [ ]
