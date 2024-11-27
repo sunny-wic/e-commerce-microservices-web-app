@@ -3,15 +3,17 @@ package edu.hm.dako.ecommerce;
 import edu.hm.dako.AuthenticationServiceApi;
 import edu.hm.dako.model.LoginResultData;
 import edu.hm.dako.model.LoginInfo;
+import edu.hm.dako.model.Problem;
+import edu.hm.dako.model.UserData;
 import io.quarkus.security.UnauthorizedException;
 import io.smallrye.jwt.build.Jwt;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 
+import java.time.Instant;
 import java.util.logging.Logger;
 
 /**
@@ -34,48 +36,101 @@ public class AuthenticationService implements AuthenticationServiceApi {
      * This method is used for authenticating a user via login with the user's login information.
      * If successful a token is generated and signed.
      * @param loginInfo the user's login information: an email and a password.
-     * @param authorizationHeaderValue
+     * @param authorizationHeaderValue the authorization Header is not used for this method.
      * @return LoginResultData containing the token.
-     * @throws UnauthorizedException if the login information is invalid.
+     * @throws WebApplicationException if the login information is invalid.
      */
     @Override
     public LoginResultData login(LoginInfo loginInfo, String authorizationHeaderValue) {
+        // checking if LoginInfo is valid
         if (checkIfLoginInfoIsValid(loginInfo)) {
+            LOGGER.info("User password was valid, generating token and UserData");
+
+            // if LoginInfo is valid, create new LoginResultData
             LoginResultData loginResultData = new LoginResultData();
+
+            // create new UserData and set values from UserEntity
+            UserData userData = new UserData();
+            userData.setId(loginInfo.getEmail());
+            userData.setEmail(loginInfo.getEmail());
+            userData.setAccessLevel(dbService.getUserEntity(loginInfo.getEmail()).getRole());
+
+            // generate new token with email and access level
             String token =
                     Jwt.issuer("http://localhost:8081/")
-                            .upn(loginInfo.getEmail())
+                            .upn(userData.getId())
+                            .claim("access_level", userData.getAccessLevel())
+                            .expiresIn(1800)
                             .sign();
 
+            // set token and UserData in LoginResultData and return LoginResultData
+            loginResultData.setAccessToken(token);
+            loginResultData.setUser(userData);
+
+            LOGGER.info("Token and UserData generated successfully. Returning LoginResultData and logging in.");
+
             return loginResultData;
+
+            // if LoginInfo is not valid throw WebApplicationException with Problem object
         } else {
-            throw new UnauthorizedException("Unauthenticated");
+            // creating new Problem object
+            LOGGER.info("User LoginInfo check was not valid, login not successful");
+
+            Problem unauthorized = generateNewProblem("Login process failed", Response.Status.UNAUTHORIZED.getStatusCode(),
+                    "The provided login information is incorrect.", "http://localhost:8081/");
+
+            throw new WebApplicationException(unauthorized.getTitle(),
+                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
     }
 
     /**
      * This method is used for registering a new user in the database.
      * @param loginInfo the login information provided by the user, email address and password chosen by the user.
-     * @param authorizationHeaderValue
+     * @param authorizationHeaderValue authorizationHeaderValue the authorization Header is not used for this method.
+     * @throws WebApplicationException if the provided email address is invalid or already in use.
      */
     @Override
     public void register(LoginInfo loginInfo, String authorizationHeaderValue) {
         // hashing user password first
         String hashedPassword = HashUtil.getPasswordHash(loginInfo.getPassword());
-        // checks database if userEntity with the provided email already exists
+
         String email = loginInfo.getEmail();
+        // check if provided email really is an email address, if not throw a WebApplicationException with Problem object
+        LOGGER.info("Checking if valid email address was provided for registration");
+        if (!email.contains("@")) {
+            LOGGER.info("Email address does not contain @ " + email);
+            //creating new Problem object
+            Problem incorrectEmail = generateNewProblem("Provided email address incorrect", Response.Status.BAD_REQUEST.getStatusCode(),
+                    "The provided information is not an email address, please try again.", "http://localhost:8081/");
+
+            throw new WebApplicationException(incorrectEmail.getTitle(),
+                    Response.status(incorrectEmail.getStatus()).entity(incorrectEmail).build());
+        }
+        LOGGER.info("provided email address contained @ " + email);
+
+        LOGGER.info("Checking DB if user with provided email address already exists");
+        // checks database if userEntity with the provided email already exists
         UserEntity userEntity = dbService.getAllUserEntitiesFromDB().stream()
                 .filter(u -> u.getEmail().equals(email))
                 .findFirst()
                 .orElse(null);
 
-        // if email is already in use throws Exception
-        if (userEntity != null) {
-            //wie werfe ich status code response??
+        // if there is no user with provided email yet create new UserEntity
+        if (userEntity == null) {
+            LOGGER.info("No User in DB with provided email address, creating new user.");
+            dbService.createUserEntity(email, hashedPassword, 1);
         }
-        //if user doesn't exist yet, creates user with provided login information
-        dbService.createUserEntity(email, hashedPassword, 1);
-        Response.status(Response.Status.CREATED);
+        // if email is already in use throw WebApplicationException with Problem object
+        else {
+            LOGGER.info("User with provided email address already exists in DB");
+            //creating new Problem object
+            Problem emailAlreadyUsed = generateNewProblem("Email already in use", Response.Status.BAD_REQUEST.getStatusCode(),
+                    "The provided email address was already used for a registration, please try a different one.", "http://localhost:8081/");
+
+            throw new WebApplicationException(emailAlreadyUsed.getTitle(),
+                    Response.status(emailAlreadyUsed.getStatus()).entity(emailAlreadyUsed).build());
+        }
     }
 
     /**
@@ -88,6 +143,23 @@ public class AuthenticationService implements AuthenticationServiceApi {
     }
 
     /**
+     * generates a new Problem object used for WebApplicationExceptions
+     * @param title short summery of the problem type
+     * @param statusCode The HTTP status code of the occurring problem
+     * @param details more detailed explanation of the problem
+     * @param instance URI of instance where the problem occurred
+     * @return returns a problem object with the provided data
+     */
+    public Problem generateNewProblem(String title, Integer statusCode, String details, String instance) {
+        Problem problem = new Problem();
+        problem.setTitle(title);
+        problem.setStatus(statusCode);
+        problem.setDetail(details);
+        problem.setInstance(instance);
+        return problem;
+    }
+
+    /**
      * checks the provided LoginInfo
      * @param loginInfo contains the provided email and password by the user
      * @return true if password matches the user's password from the database
@@ -95,7 +167,7 @@ public class AuthenticationService implements AuthenticationServiceApi {
      */
     private boolean checkIfLoginInfoIsValid(final LoginInfo loginInfo) {
 
-        LOGGER.info("Need to check if login data is valid " + loginInfo);
+        LOGGER.info("Need to check if LoginInfo is valid: " + loginInfo);
 
         //extracting login information
         String email = loginInfo.getEmail();
@@ -107,13 +179,16 @@ public class AuthenticationService implements AuthenticationServiceApi {
                 .findFirst()
                 .orElse(null);
 
-        //if user with provided email address exists checks if password is valid and returns result
+        //if user with provided email address exists check if password is valid and return result
         if (userEntity != null) {
+            LOGGER.info("Checking if user password is valid");
 
             return userEntity.getPassword().equals(hashedPassword);
         }
 
-        // if no user with the provided email exists returns false
+        LOGGER.info("No user with provided email address found");
+
+        // if no user with the provided email exists return false
         return false;
     }
 

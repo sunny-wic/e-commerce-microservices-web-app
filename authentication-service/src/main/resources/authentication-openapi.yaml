@@ -26,12 +26,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoginResultData'
-        400:
-          description: Invalid input data (missing email or password)
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         401:
           description: Unauthorized (Invalid login data)
           content:
@@ -39,7 +33,7 @@ paths:
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         default:
-          description: Bad request
+          description: Unexpected error
           content:
             "application/problem+json":
               schema:
@@ -59,7 +53,7 @@ paths:
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         default:
-          description: Bad request
+          description: Unexpected error
           content:
             "application/problem+json":
               schema:
@@ -79,19 +73,13 @@ paths:
         204:
           description: User successfully registered
         400:
-          description: Invalid input data (provided email is already in use)
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-        409:
-          description: Invalid input data (email or password missing)
+          description: Bad Request (provided email might be faulty or already in use)
           content:
             "application/problem+json":
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         default:
-          description: Bad request
+          description: Unexpected error
           content:
             "application/problem+json":
               schema:
@@ -117,6 +105,18 @@ components:
       type: object
       properties:
         access_token:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserData'
+    UserData:
+      type: object
+      properties:
+        email:
+          type: string
+        access_level:
+          type: integer
+          format: int32
+        id:
           type: string
 security:
   - BearerAuth: [ ]

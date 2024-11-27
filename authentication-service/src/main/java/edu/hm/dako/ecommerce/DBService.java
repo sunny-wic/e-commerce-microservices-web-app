@@ -30,8 +30,8 @@ public class DBService {
     @Startup
     private void initializeDefaultUsersAtStartup() {
         //Creating default users for admin and services
-        this.createUserEntity("admin@gmail.com", HashUtil.getPasswordHash("admin"), 2);
-        this.createUserEntity("service@gmail.com", HashUtil.getPasswordHash("service"), 0);
+        this.createUserEntity("admin@dako.com", HashUtil.getPasswordHash("admin"), 2);
+        this.createUserEntity("service@dako.com", HashUtil.getPasswordHash("service"), 0);
     }
 
     /**

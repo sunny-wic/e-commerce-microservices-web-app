@@ -156,8 +156,18 @@ public class AggregationService {
         try {
             LOGGER.info("received registration data needs to be forwarded to authentication service: "
                     + objectMapper.writeValueAsString(userCredentials));
+            // new ApiClient
+            ApiClient apiClient = new ApiClient();
+            // Setting base path for apiClient
+            apiClient.setBasePath("http://localhost:8081");
+            // new AuthenticationServiceApi with apiClient
+            AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+            // Authentication Service register method call
+            authenticationServiceApi.register(mapUserCredentialsToLoginInfo(userCredentials));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall registration Data " + userCredentials);
+        } catch (ApiException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -192,10 +202,10 @@ public class AggregationService {
 
     /**
      * This method translates the data UserCredentials model used by the Aggregation Service to the
-     * LoginPostData data model used by the Authentication Service.
+     * LoginInfo data model used by the Authentication Service.
      *
      * @param userCredentials - user credentials received by the frontend.
-     * @return the LoginPostData model containing the user credentials.
+     * @return the LoginInfo model containing the user credentials.
      */
     private LoginInfo mapUserCredentialsToLoginInfo(final UserCredentials userCredentials) {
         LoginInfo loginInfo = new LoginInfo();
