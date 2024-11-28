@@ -5,15 +5,23 @@ import edu.hm.dako.model.LoginResultData;
 import edu.hm.dako.model.LoginInfo;
 import edu.hm.dako.model.Problem;
 import edu.hm.dako.model.UserData;
-import io.quarkus.security.UnauthorizedException;
+import io.smallrye.jwt.auth.principal.DefaultJWTParser;
+import io.smallrye.jwt.auth.principal.JWTParser;
+import io.smallrye.jwt.auth.principal.ParseException;
 import io.smallrye.jwt.build.Jwt;
+import io.smallrye.jwt.util.KeyUtils;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.config.ConfigProvider;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 
-import java.time.Instant;
+import java.io.IOException;
+import java.security.GeneralSecurityException;
+import java.security.Key;
+import java.security.PublicKey;
 import java.util.logging.Logger;
 
 /**
@@ -135,11 +143,49 @@ public class AuthenticationService implements AuthenticationServiceApi {
 
     /**
      * This method is used for checking if the token provided is valid or not.
-     * @param authorizationHeaderValue
+     * @param authorizationHeaderValue the token that needs to be validated by the method.
      */
     @Override
     public void validateToken(String authorizationHeaderValue) {
+        // checking if token format is correct
+        LOGGER.info("Checking token format");
+        if (authorizationHeaderValue != null && authorizationHeaderValue.startsWith("Bearer ")) {
+            // if correct extracting token
+            String extractToken = authorizationHeaderValue.substring(7);
 
+            // checking token validation with PublicKey
+            try {
+                LOGGER.info("Token format correct, validating token now: " + extractToken);
+                String publicKeyLocation = ConfigProvider.getConfig().getConfigValue("mp.jwt.verify.publickey.location").getValue();
+                String publicKeyData = KeyUtils.readKeyContent(publicKeyLocation);
+                Key publicKey = KeyUtils.decodePublicKey(publicKeyData);
+                JWTParser jwtParser = new DefaultJWTParser();
+                JsonWebToken jsonWebToken = jwtParser.verify(extractToken, (PublicKey) publicKey);
+                LOGGER.info("Token validated successfully: " + jsonWebToken.toString());
+            }
+            // catches GeneralSecurityException and IOException if PublicKey content can't be read or decoded
+            catch (GeneralSecurityException | IOException e) {
+                LOGGER.info("Token could not be read or decoded");
+                throw new RuntimeException(e);
+            }
+            // catches ParseException if token can't be verified and throws new WebApplicationException
+            catch (ParseException e) {
+                LOGGER.info("Token could not be verified");
+                Problem unverifiableToken = generateNewProblem("Verifying token failed", Response.Status.UNAUTHORIZED.getStatusCode(),
+                        "The provided token could not be verified by the PublicKey, please try again with legitimate token.", "http://localhost:8081/");
+                throw new WebApplicationException(unverifiableToken.getTitle(),Response.status(unverifiableToken.getStatus()).entity(unverifiableToken).build());
+            }
+            catch (RuntimeException e) {
+                LOGGER.info("RuntimeException occurred while validating token");
+            }
+        }
+        // if token format is not correct throws WebApplicationException
+        else {
+            LOGGER.info("Token could not be validated due to formatting: " + authorizationHeaderValue);
+            Problem invalidToken = generateNewProblem("Validating token failed", Response.Status.UNAUTHORIZED.getStatusCode(),
+                    "The format of the provided token was invalid, please try again with legitimate token.", "http://localhost:8081/");
+            throw new WebApplicationException(invalidToken.getTitle(),Response.status(invalidToken.getStatus()).entity(invalidToken).build());
+        }
     }
 
     /**
