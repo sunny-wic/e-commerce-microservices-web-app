@@ -236,12 +236,31 @@ public class AggregationService {
      * @param authorizationHeaderValue - the JWT token that needs to be validated.
      */
     private void validateToken(final String authorizationHeaderValue) {
-        if (authorizationHeaderValue == null) {
-            // return HTTP Status Code 401 Unauthorized
-            throw new WebApplicationException(Response.status(401).build());
-        } else {
-            LOGGER.info("Forwarding the authorizationHeader to Authentication Service for Validation");
-            // TODO validate Token with Authentication Service
+        LOGGER.info("Forwarding the authorizationHeader to Authentication Service for Validation");
+        // new ApiClient
+        ApiClient apiClient = new ApiClient();
+        // Setting base path for apiClient
+        apiClient.setBasePath("http://localhost:8081");
+        //adding default Header
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+        // new AuthenticationServiceApi with apiClient
+        AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+
+        try {
+            // Authentication Service validateToken method call
+            authenticationServiceApi.validateToken();
         }
+        // catching ApiException
+        catch (ApiException e) {
+            // checking if Exception matches status code 401
+            if (e.getCode() == Response.Status.UNAUTHORIZED.getStatusCode()) {
+                throw new WebApplicationException("Token is invalid or expired", Response.Status.UNAUTHORIZED);
+            }
+            // else throws Internal Server Error
+            else {
+                throw new WebApplicationException("Internal Server Error", Response.Status.INTERNAL_SERVER_ERROR);
+            }
+        }
+
     }
 }

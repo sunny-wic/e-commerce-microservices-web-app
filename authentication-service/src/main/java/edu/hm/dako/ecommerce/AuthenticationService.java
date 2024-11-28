@@ -148,17 +148,18 @@ public class AuthenticationService implements AuthenticationServiceApi {
     @Override
     public void validateToken(String authorizationHeaderValue) {
         // checking if token format is correct
-        LOGGER.info("Checking token format");
+        LOGGER.info("Checking token format: " + authorizationHeaderValue);
         if (authorizationHeaderValue != null && authorizationHeaderValue.startsWith("Bearer ")) {
             // if correct extracting token
             String extractToken = authorizationHeaderValue.substring(7);
-
+            LOGGER.info("Token format correct, extracted token: " + extractToken);
             // checking token validation with PublicKey
             try {
-                LOGGER.info("Token format correct, validating token now: " + extractToken);
+                LOGGER.info("Trying to validate token now");
                 String publicKeyLocation = ConfigProvider.getConfig().getConfigValue("mp.jwt.verify.publickey.location").getValue();
                 String publicKeyData = KeyUtils.readKeyContent(publicKeyLocation);
                 Key publicKey = KeyUtils.decodePublicKey(publicKeyData);
+                LOGGER.info("PublicKey successfully extracted.");
                 JWTParser jwtParser = new DefaultJWTParser();
                 JsonWebToken jsonWebToken = jwtParser.verify(extractToken, (PublicKey) publicKey);
                 LOGGER.info("Token validated successfully: " + jsonWebToken.toString());
@@ -173,7 +174,8 @@ public class AuthenticationService implements AuthenticationServiceApi {
                 LOGGER.info("Token could not be verified");
                 Problem unverifiableToken = generateNewProblem("Verifying token failed", Response.Status.UNAUTHORIZED.getStatusCode(),
                         "The provided token could not be verified by the PublicKey, please try again with legitimate token.", "http://localhost:8081/");
-                throw new WebApplicationException(unverifiableToken.getTitle(),Response.status(unverifiableToken.getStatus()).entity(unverifiableToken).build());
+                throw new WebApplicationException(unverifiableToken.getTitle(),
+                        Response.status(unverifiableToken.getStatus()).entity(unverifiableToken).build());
             }
             catch (RuntimeException e) {
                 LOGGER.info("RuntimeException occurred while validating token");
@@ -181,10 +183,11 @@ public class AuthenticationService implements AuthenticationServiceApi {
         }
         // if token format is not correct throws WebApplicationException
         else {
-            LOGGER.info("Token could not be validated due to formatting: " + authorizationHeaderValue);
+            LOGGER.info("Token could not be validated due to formatting or value: " + authorizationHeaderValue);
             Problem invalidToken = generateNewProblem("Validating token failed", Response.Status.UNAUTHORIZED.getStatusCode(),
-                    "The format of the provided token was invalid, please try again with legitimate token.", "http://localhost:8081/");
-            throw new WebApplicationException(invalidToken.getTitle(),Response.status(invalidToken.getStatus()).entity(invalidToken).build());
+                    "The provided token was null or the format was invalid, please try again with legitimate token.", "http://localhost:8081/");
+            throw new WebApplicationException(invalidToken.getTitle(),
+                    Response.status(invalidToken.getStatus()).entity(invalidToken).build());
         }
     }
 
