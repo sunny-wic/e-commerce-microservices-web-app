@@ -166,8 +166,17 @@ public class AggregationService {
             authenticationServiceApi.register(mapUserCredentialsToLoginInfo(userCredentials));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall registration Data " + userCredentials);
-        } catch (ApiException e) {
-            throw new RuntimeException(e);
+        }
+        // catching ApiException
+        catch (ApiException e) {
+            // checking if Exception matches status code 400
+            if (e.getCode() == Response.Status.BAD_REQUEST.getStatusCode()) {
+                throw new WebApplicationException("Provided email address incorrect or already in use.", Response.Status.BAD_REQUEST);
+            }
+            // else throws Internal Server Error
+            else {
+                throw new WebApplicationException("Internal Server Error", Response.Status.INTERNAL_SERVER_ERROR);
+            }
         }
     }
 
