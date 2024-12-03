@@ -41,9 +41,10 @@ public class DBService {
      *
      * @param email    the email provided.
      * @param password the hashed password provided.
+     * @param role the user's role.
      * @return the newly created userEntity.
      */
-    UserEntity createUserEntity(final String email, final String password, final int role) {
+    public UserEntity createUserEntity(final String email, final String password, final int role) {
 
         //creates new UserEntity
         UserEntity userEntity = new UserEntity();
@@ -57,7 +58,7 @@ public class DBService {
     }
 
     /**
-     * This is a method to fetch an user entity from the database via id.
+     * This is a method to fetch a user entity from the database via id.
      *
      * @param email - used as identifier to fetch the user
      * @return UserEntity found for the given id
@@ -67,7 +68,7 @@ public class DBService {
     }
 
     /**
-     * This is a method to delete an user entity from the database.
+     * This is a method to delete a user entity from the database.
      *
      * @param entity - the user entity that should be deleted
      */

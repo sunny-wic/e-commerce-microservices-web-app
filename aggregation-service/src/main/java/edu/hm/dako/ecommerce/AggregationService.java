@@ -71,8 +71,7 @@ public class AggregationService {
         // cancelling orders is only possible for logged-in users
         validateToken(authorizationHeaderValue);
         try {
-            LOGGER.info("received data to cancel an order with Authorization header " + authorizationHeaderValue
-                    + ", needs to be forwarded to order service: " + objectMapper.writeValueAsString(orderData));
+            LOGGER.info("received data to cancel an order with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to order service: " + objectMapper.writeValueAsString(orderData));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall order Data " + orderData);
         }
@@ -115,8 +114,7 @@ public class AggregationService {
         // TODO validate admin rights
         validateToken(authorizationHeaderValue);
         try {
-            LOGGER.info("received data about a new product with Authorization header " + authorizationHeaderValue
-                    + ", needs to be forwarded to product service: " + objectMapper.writeValueAsString(productData));
+            LOGGER.info("received data about a new product with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to product service: " + objectMapper.writeValueAsString(productData));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall product Data " + productData);
         }
@@ -136,8 +134,7 @@ public class AggregationService {
         // adding products is only possible for logged-in users
         validateToken(authorizationHeaderValue);
         try {
-            LOGGER.info("received checkout data with Authorization header " + authorizationHeaderValue
-                    + ", needs to be forwarded to checkout service: " + objectMapper.writeValueAsString(cart));
+            LOGGER.info("received checkout data with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to checkout service: " + objectMapper.writeValueAsString(cart));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall cart Data " + cart);
         }
@@ -154,8 +151,7 @@ public class AggregationService {
     @Consumes("application/json")
     public void registerUser(final UserCredentials userCredentials) {
         try {
-            LOGGER.info("received registration data needs to be forwarded to authentication service: "
-                    + objectMapper.writeValueAsString(userCredentials));
+            LOGGER.info("received registration data needs to be forwarded to authentication service: " + objectMapper.writeValueAsString(userCredentials));
             // new ApiClient
             ApiClient apiClient = new ApiClient();
             // Setting base path for apiClient

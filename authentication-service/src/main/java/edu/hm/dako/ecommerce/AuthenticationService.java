@@ -20,7 +20,6 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import java.io.IOException;
 import java.security.GeneralSecurityException;
-import java.security.Key;
 import java.security.PublicKey;
 import java.util.logging.Logger;
 
@@ -38,7 +37,7 @@ public class AuthenticationService implements AuthenticationServiceApi {
 
     // Injection for accessing database service
     @Inject
-    DBService dbService;
+     private DBService dbService;
 
     /**
      * This method is used for authenticating a user via login with the user's login information.
@@ -158,16 +157,19 @@ public class AuthenticationService implements AuthenticationServiceApi {
                 LOGGER.info("Trying to validate token now");
                 String publicKeyLocation = ConfigProvider.getConfig().getConfigValue("mp.jwt.verify.publickey.location").getValue();
                 String publicKeyData = KeyUtils.readKeyContent(publicKeyLocation);
-                Key publicKey = KeyUtils.decodePublicKey(publicKeyData);
+                PublicKey publicKey = KeyUtils.decodePublicKey(publicKeyData);
                 LOGGER.info("PublicKey successfully extracted.");
                 JWTParser jwtParser = new DefaultJWTParser();
-                JsonWebToken jsonWebToken = jwtParser.verify(extractToken, (PublicKey) publicKey);
+                JsonWebToken jsonWebToken = jwtParser.verify(extractToken, publicKey);
                 LOGGER.info("Token validated successfully: " + jsonWebToken.toString());
             }
             // catches GeneralSecurityException and IOException if PublicKey content can't be read or decoded
             catch (GeneralSecurityException | IOException e) {
-                LOGGER.info("Token could not be read or decoded");
-                throw new RuntimeException(e);
+                LOGGER.info("PublicKey could not be read or decoded");
+                Problem publicKeyException = generateNewProblem("PublicKey could not be read or decoded", Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
+                        "There was an issue in reading or decoding the public key.", "http://localhost:8081/");
+                throw new WebApplicationException(publicKeyException.getTitle(),
+                        Response.status(publicKeyException.getStatus()).entity(publicKeyException).build());
             }
             // catches ParseException if token can't be verified and throws new WebApplicationException
             catch (ParseException e) {
@@ -177,9 +179,7 @@ public class AuthenticationService implements AuthenticationServiceApi {
                 throw new WebApplicationException(unverifiableToken.getTitle(),
                         Response.status(unverifiableToken.getStatus()).entity(unverifiableToken).build());
             }
-            catch (RuntimeException e) {
-                LOGGER.info("RuntimeException occurred while validating token");
-            }
+
         }
         // if token format is not correct throws WebApplicationException
         else {
@@ -192,7 +192,7 @@ public class AuthenticationService implements AuthenticationServiceApi {
     }
 
     /**
-     * generates a new Problem object used for WebApplicationExceptions
+     * generates a new Problem object used for WebApplicationExceptions.
      * @param title short summery of the problem type
      * @param statusCode The HTTP status code of the occurring problem
      * @param details more detailed explanation of the problem
@@ -209,7 +209,7 @@ public class AuthenticationService implements AuthenticationServiceApi {
     }
 
     /**
-     * checks the provided LoginInfo
+     * checks the provided LoginInfo.
      * @param loginInfo contains the provided email and password by the user
      * @return true if password matches the user's password from the database
      *         false if the password does not match the password in the database or if user is not registered yet
