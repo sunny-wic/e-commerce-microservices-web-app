@@ -9,7 +9,7 @@ info:
   x-audience: external-public
   version: "1.0"
 paths:
-  /login-users:
+  /tokens:
     post:
       tags:
         - Authentication Service
@@ -18,7 +18,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LoginPostData'
+              $ref: '#/components/schemas/LoginInfo'
       responses:
         200:
           description: User successfully logged in
@@ -26,32 +26,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoginResultData'
-        400:
-          description: Invalid input data (missing email or password)
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         401:
           description: Unauthorized (Invalid login data)
           content:
             "application/problem+json":
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-        500:
-          description: Unexpected internal server error
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         default:
-          description: Bad request
+          description: Unexpected error
           content:
             "application/problem+json":
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
 
-  /register-users:
+    get:
+      tags:
+        - Authentication Service
+      operationId: validateToken
+      responses:
+        204:
+          description: token is valid
+        401:
+          description: Unauthorized - token invalid or expired
+          content:
+            "application/problem+json":
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
+        default:
+          description: Unexpected error
+          content:
+            "application/problem+json":
+              schema:
+                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
+
+  /users:
     post:
       tags:
         - Authentication Service
@@ -60,51 +68,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LoginPostData'
+              $ref: '#/components/schemas/LoginInfo'
       responses:
-        201:
+        204:
           description: User successfully registered
         400:
-          description: Invalid input data (missing a field or mail already in use)
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-        500:
-          description: Unexpected internal server error
+          description: Bad Request (provided email might be faulty or already in use)
           content:
             "application/problem+json":
               schema:
                 $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
         default:
-          description: Bad request
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-
-  /validate-tokens:
-    get:
-      tags:
-        - Authentication Service
-      operationId: validateToken
-      responses:
-        200:
-          description: token is valid
-        401:
-          description: Unauthorized - token invalid or expired
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-        500:
-          description: Unexpected internal server error
-          content:
-            "application/problem+json":
-              schema:
-                $ref: 'https://opensource.zalando.com/restful-api-guidelines/models/problem-1.0.1.yaml#/Problem'
-        default:
-          description: Bad request
+          description: Unexpected error
           content:
             "application/problem+json":
               schema:
@@ -116,13 +91,16 @@ components:
       type: http
       scheme: bearer
   schemas:
-    LoginPostData:
+    LoginInfo:
       type: object
       properties:
         email:
           type: string
         password:
           type: string
+      required:
+        - email
+        - password
     LoginResultData:
       type: object
       properties:
@@ -140,6 +118,5 @@ components:
           format: int32
         id:
           type: string
-
 security:
   - BearerAuth: [ ]

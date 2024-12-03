@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.hm.dako.ApiClient;
 import edu.hm.dako.ApiException;
 import edu.hm.dako.authentication.AuthenticationServiceApi;
-import edu.hm.dako.authentication.model.LoginPostData;
+import edu.hm.dako.authentication.model.LoginInfo;
 import edu.hm.dako.authentication.model.LoginResultData;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -71,8 +71,7 @@ public class AggregationService {
         // cancelling orders is only possible for logged-in users
         validateToken(authorizationHeaderValue);
         try {
-            LOGGER.info("received data to cancel an order with Authorization header " + authorizationHeaderValue
-                    + ", needs to be forwarded to order service: " + objectMapper.writeValueAsString(orderData));
+            LOGGER.info("received data to cancel an order with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to order service: " + objectMapper.writeValueAsString(orderData));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall order Data " + orderData);
         }
@@ -115,8 +114,7 @@ public class AggregationService {
         // TODO validate admin rights
         validateToken(authorizationHeaderValue);
         try {
-            LOGGER.info("received data about a new product with Authorization header " + authorizationHeaderValue
-                    + ", needs to be forwarded to product service: " + objectMapper.writeValueAsString(productData));
+            LOGGER.info("received data about a new product with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to product service: " + objectMapper.writeValueAsString(productData));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall product Data " + productData);
         }
@@ -136,8 +134,7 @@ public class AggregationService {
         // adding products is only possible for logged-in users
         validateToken(authorizationHeaderValue);
         try {
-            LOGGER.info("received checkout data with Authorization header " + authorizationHeaderValue
-                    + ", needs to be forwarded to checkout service: " + objectMapper.writeValueAsString(cart));
+            LOGGER.info("received checkout data with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to checkout service: " + objectMapper.writeValueAsString(cart));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall cart Data " + cart);
         }
@@ -154,10 +151,28 @@ public class AggregationService {
     @Consumes("application/json")
     public void registerUser(final UserCredentials userCredentials) {
         try {
-            LOGGER.info("received registration data needs to be forwarded to authentication service: "
-                    + objectMapper.writeValueAsString(userCredentials));
+            LOGGER.info("received registration data needs to be forwarded to authentication service: " + objectMapper.writeValueAsString(userCredentials));
+            // new ApiClient
+            ApiClient apiClient = new ApiClient();
+            // Setting base path for apiClient
+            apiClient.setBasePath("http://localhost:8081");
+            // new AuthenticationServiceApi with apiClient
+            AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+            // Authentication Service register method call
+            authenticationServiceApi.register(mapUserCredentialsToLoginInfo(userCredentials));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall registration Data " + userCredentials);
+        }
+        // catching ApiException
+        catch (ApiException e) {
+            // checking if Exception matches status code 400
+            if (e.getCode() == Response.Status.BAD_REQUEST.getStatusCode()) {
+                throw new WebApplicationException("Provided email address incorrect or already in use.", Response.Status.BAD_REQUEST);
+            }
+            // else throws Internal Server Error
+            else {
+                throw new WebApplicationException("Internal Server Error", Response.Status.INTERNAL_SERVER_ERROR);
+            }
         }
     }
 
@@ -183,8 +198,8 @@ public class AggregationService {
         AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
 
         // Translate Frontend Data Model to Backend Data Model
-        LoginPostData loginPostData = mapUserCredentialsToLoginPostData(userCredentials);
-        LoginResultData loginResultData = authenticationServiceApi.login(loginPostData);
+        LoginInfo loginInfo = mapUserCredentialsToLoginInfo(userCredentials);
+        LoginResultData loginResultData = authenticationServiceApi.login(loginInfo);
 
         // Translate backend Data Model to Frontend Data Model
         return mapLoginResultDataToUserData(loginResultData);
@@ -192,16 +207,16 @@ public class AggregationService {
 
     /**
      * This method translates the data UserCredentials model used by the Aggregation Service to the
-     * LoginPostData data model used by the Authentication Service.
+     * LoginInfo data model used by the Authentication Service.
      *
      * @param userCredentials - user credentials received by the frontend.
-     * @return the LoginPostData model containing the user credentials.
+     * @return the LoginInfo model containing the user credentials.
      */
-    private LoginPostData mapUserCredentialsToLoginPostData(final UserCredentials userCredentials) {
-        LoginPostData loginPostData = new LoginPostData();
-        loginPostData.setEmail(userCredentials.getEmail());
-        loginPostData.setPassword(userCredentials.getPassword());
-        return loginPostData;
+    private LoginInfo mapUserCredentialsToLoginInfo(final UserCredentials userCredentials) {
+        LoginInfo loginInfo = new LoginInfo();
+        loginInfo.setEmail(userCredentials.getEmail());
+        loginInfo.setPassword(userCredentials.getPassword());
+        return loginInfo;
     }
 
     /**
@@ -226,12 +241,31 @@ public class AggregationService {
      * @param authorizationHeaderValue - the JWT token that needs to be validated.
      */
     private void validateToken(final String authorizationHeaderValue) {
-        if (authorizationHeaderValue == null) {
-            // return HTTP Status Code 401 Unauthorized
-            throw new WebApplicationException(Response.status(401).build());
-        } else {
-            LOGGER.info("Forwarding the authorizationHeader to Authentication Service for Validation");
-            // TODO validate Token with Authentication Service
+        LOGGER.info("Forwarding the authorizationHeader to Authentication Service for Validation");
+        // new ApiClient
+        ApiClient apiClient = new ApiClient();
+        // Setting base path for apiClient
+        apiClient.setBasePath("http://localhost:8081");
+        //adding default Header
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+        // new AuthenticationServiceApi with apiClient
+        AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+
+        try {
+            // Authentication Service validateToken method call
+            authenticationServiceApi.validateToken();
         }
+        // catching ApiException
+        catch (ApiException e) {
+            // checking if Exception matches status code 401
+            if (e.getCode() == Response.Status.UNAUTHORIZED.getStatusCode()) {
+                throw new WebApplicationException("Token is invalid or expired", Response.Status.UNAUTHORIZED);
+            }
+            // else throws Internal Server Error
+            else {
+                throw new WebApplicationException("Internal Server Error", Response.Status.INTERNAL_SERVER_ERROR);
+            }
+        }
+
     }
 }
