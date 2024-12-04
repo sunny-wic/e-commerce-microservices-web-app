@@ -10,7 +10,6 @@ import jakarta.transaction.Transactional;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import org.jose4j.jwt.JwtClaims;
-import org.jose4j.jwt.MalformedClaimException;
 import org.jose4j.jwt.consumer.InvalidJwtException;
 
 import java.nio.charset.StandardCharsets;
@@ -39,21 +38,17 @@ public class ProductService implements ProductServiceApi {
      */
     @Override
     public ProductList getProducts(final String authorizationHeaderValue) {
-        try {
-            ProductList productList = new ProductList();
-            List<Product> products = new ArrayList<>();
+        ProductList productList = new ProductList();
+        List<Product> products = new ArrayList<>();
 
-            if (!dbService.getAllProductsFromDB().isEmpty()) {
-                for (ProductEntity dbProduct : dbService.getAllProductsFromDB()) {
-                    Product convertedProduct = convertToProduct(dbProduct);
-                    products.add(convertedProduct);
-                }
+        if (!dbService.getAllProductsFromDB().isEmpty()) {
+            for (ProductEntity dbProduct : dbService.getAllProductsFromDB()) {
+                Product convertedProduct = convertToProduct(dbProduct);
+                products.add(convertedProduct);
             }
-            productList.setProducts(products);
-            return productList;
-        } catch (Exception e) {
-            throw new WebApplicationException("Unexpected error occurred", Response.Status.INTERNAL_SERVER_ERROR);
         }
+        productList.setProducts(products);
+        return productList;
     }
 
     /**
@@ -69,17 +64,16 @@ public class ProductService implements ProductServiceApi {
             LOGGER.info("Authorizing user by role.");
             LOGGER.info("User role: " + extractRoleFromJwt(authorizationHeaderValue));
 
-            if (extractRoleFromJwt(authorizationHeaderValue) != 2) {
+            if (extractRoleFromJwt(authorizationHeaderValue) == 2) {
                 ProductEntity productEntity = dbService.createEntity(product);
                 LOGGER.info(String.valueOf(convertToProduct(productEntity)));
                 return convertToProduct(productEntity);
             }
-
-            return null;
+            else  {
+                throw new WebApplicationException("Unauthorised but has no permission", Response.Status.FORBIDDEN);
+            }
         } catch (InvalidJwtException e) {
             throw new WebApplicationException("Unauthorized - Invalid token", Response.Status.UNAUTHORIZED);
-        } catch (Exception e) {
-            throw new WebApplicationException("Unexpected error occurred", Response.Status.INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -92,33 +86,30 @@ public class ProductService implements ProductServiceApi {
      */
     @Override
     public Reservation reserveProduct(final Reservation reservation, final String authorizationHeaderValue) {
-        try {
-            validateToken(authorizationHeaderValue);
-
-            ReservationEntity reservationEntity = dbService.createReservation();
-            reservation.setId(String.valueOf(reservationEntity.getId()));
-            String reservationID = String.valueOf(reservationEntity.getId());
-
-            for (int i = 0; i < reservation.getReservationItems().size(); i++) {
-                String prodID = reservation.getReservationItems().get(i).getProductId();
-                int quantity = reservation.getReservationItems().get(i).getQuantity();
-                LOGGER.info("Product ID: " + prodID);
-                LOGGER.info("Quantity: " + quantity);
-                LOGGER.info("Reservation ID = " + reservationID);
-
-                if (!dbService.stockIsAvailable(prodID, quantity)) {
-                    dbService.abortReservation(reservationID);
-                    return null;
-                }
-                dbService.ReserveProductsInDB(reservationID, prodID, quantity);
-            }
-
-            reservationEntity.setStatus(reservation.getStatus());
-            return reservation;
-
-        } catch (Exception e) {
-            throw new WebApplicationException("Unexpected error occurred", Response.Status.INTERNAL_SERVER_ERROR);
+        if (!validateToken(authorizationHeaderValue)) {
+            throw new WebApplicationException("Unauthorized - Invalid token", Response.Status.UNAUTHORIZED);
         }
+
+        ReservationEntity reservationEntity = dbService.createReservation();
+        reservation.setId(String.valueOf(reservationEntity.getId()));
+        String reservationID = String.valueOf(reservationEntity.getId());
+
+        for (int i = 0; i < reservation.getReservationItems().size(); i++) {
+            String prodID = reservation.getReservationItems().get(i).getProductId();
+            int quantity = reservation.getReservationItems().get(i).getQuantity();
+            LOGGER.info("Product ID: " + prodID);
+            LOGGER.info("Quantity: " + quantity);
+            LOGGER.info("Reservation ID = " + reservationID);
+
+            if (!dbService.stockIsAvailable(prodID, quantity)) {
+                dbService.abortReservation(reservationID);
+                return null;
+            }
+            dbService.reserveProductsInDB(reservationID, prodID, quantity);
+        }
+
+        reservationEntity.setStatus(reservation.getStatus());
+        return reservation;
     }
 
     /**
@@ -131,34 +122,31 @@ public class ProductService implements ProductServiceApi {
      */
     @Override
     public Reservation confirmReservation(final String id, final String body, final String authorizationHeaderValue) {
-        try {
-            validateToken(authorizationHeaderValue);
-            ReservationEntity updatedEntity = null;
-
-            for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
-
-                if (Objects.equals(String.valueOf(entity.getId()), id)) {
-                    LOGGER.info("Current status of Reservation: " + entity.getStatus());
-                    entity.setStatus(body);
-                    updatedEntity = entity;
-                    LOGGER.info("New status of Reservation: " + entity.getStatus());
-
-                    if (Objects.equals(body, "Confirmed")) {
-                        dbService.releaseReservation(id);
-                    }
-                    break;
-                }
-            }
-
-            if (updatedEntity == null) {
-                throw new WebApplicationException("Reservation not found.", Response.Status.NOT_FOUND);
-            }
-
-            return convertEntityToReservation(updatedEntity);
-
-        } catch (Exception e) {
-            throw new WebApplicationException("Unexpected error occurred", Response.Status.INTERNAL_SERVER_ERROR);
+        if (!validateToken(authorizationHeaderValue)) {
+            throw new WebApplicationException("Unauthorized - Invalid token", Response.Status.UNAUTHORIZED);
         }
+        ReservationEntity updatedEntity = null;
+
+        for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
+
+            if (Objects.equals(String.valueOf(entity.getId()), id)) {
+                LOGGER.info("Current status of Reservation: " + entity.getStatus());
+                entity.setStatus(body);
+                updatedEntity = entity;
+                LOGGER.info("New status of Reservation: " + entity.getStatus());
+
+                if (Objects.equals(body, "Confirmed")) {
+                    dbService.releaseReservation(id);
+                }
+                break;
+            }
+        }
+
+        if (updatedEntity == null) {
+            throw new WebApplicationException("Reservation not found.", Response.Status.NOT_FOUND);
+        }
+
+        return convertEntityToReservation(updatedEntity);
     }
 
     /**
@@ -171,29 +159,25 @@ public class ProductService implements ProductServiceApi {
     @Override
     public void deleteReservation(final String id, final DeleteReservationRequest deleteReservationRequest,
                                   final String authorizationHeaderValue) {
-        try {
-            validateToken(authorizationHeaderValue);
-            LOGGER.info("Number of reservations before deletion: " + dbService.getAllReservationsFromDB().size());
-            boolean reservationFound = false;
-            for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
-
-                if (Objects.equals(String.valueOf(entity.getId()), id)) {
-                    reservationFound = true;
-                    dbService.getItemsBack(id);
-                    dbService.abortReservation(id);
-                    dbService.removeReservationWithID(Long.valueOf(id));
-                }
-            }
-            if (!reservationFound) {
-                throw new WebApplicationException("Reservation not found.", Response.Status.NOT_FOUND);
-            }
-            LOGGER.info("Number of reservations after deletion: " + dbService.getAllReservationsFromDB().size());
-
-        } catch (NumberFormatException e) {
-            throw new RuntimeException(e);
-        } catch (Exception e) {
-            throw new WebApplicationException("Unexpected error occurred", Response.Status.INTERNAL_SERVER_ERROR);
+        if (!validateToken(authorizationHeaderValue)) {
+            throw new WebApplicationException("Unauthorized - Invalid token", Response.Status.UNAUTHORIZED);
         }
+        LOGGER.info("Number of reservations before deletion: " + dbService.getAllReservationsFromDB().size());
+        boolean reservationFound = false;
+        for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
+
+            if (Objects.equals(String.valueOf(entity.getId()), id)) {
+                reservationFound = true;
+                dbService.getItemsBack(id);
+                dbService.abortReservation(id);
+                dbService.removeReservationWithID(Long.valueOf(id));
+            }
+        }
+        if (!reservationFound) {
+            throw new WebApplicationException("Reservation not found.", Response.Status.NOT_FOUND);
+        }
+        LOGGER.info("Number of reservations after deletion: " + dbService.getAllReservationsFromDB().size());
+
     }
 
     /**
@@ -256,7 +240,7 @@ public class ProductService implements ProductServiceApi {
     }
 
     /**
-     * Extracts Role number for the Admin right in the operation addProducts
+     * Extracts Role number for the Admin right in the operation addProducts.
      *
      * @param authorizationHeaderValue
      * @return role of User
@@ -278,6 +262,16 @@ public class ProductService implements ProductServiceApi {
         return Integer.parseInt(roleClaim.toString());
     }
 
+    /**
+     * Parses the JWT token from the provided authorization header value and returns the claims.
+     * This method extracts the JWT token from the authorization header, decodes the payload
+     * (the middle part of the JWT), and parses it into a {@link JwtClaims} object.
+     *
+     * @param authorizationHeaderValue the value of the "Authorization" header, which includes the JWT token.
+     *                                 This value is expected to start with "Bearer " followed by the token.
+     * @return {@link JwtClaims} the claims parsed from the JWT token.
+     * @throws InvalidJwtException if the token is invalid or cannot be parsed.
+     */
     public JwtClaims parseJwtToken(final String authorizationHeaderValue) throws InvalidJwtException {
         String extractedToken = extractTokenFromAuthorizationHeaderValue(authorizationHeaderValue);
         String tokenInfo = new String(Base64.getUrlDecoder().decode(extractedToken.split("\\.")[1]),
@@ -285,6 +279,14 @@ public class ProductService implements ProductServiceApi {
         return JwtClaims.parse(tokenInfo);
     }
 
+    /**
+     * Extracts the JWT token from the "Authorization" header value.
+     * The method expects the authorization header to be in the form "Bearer".
+     * It strips the "Bearer " prefix and returns the token part.
+     *
+     * @param authorizationHeaderValue the value of the "Authorization" header, which contains the token prefixed by "Bearer ".
+     * @return the extracted JWT token as a {@link String}.
+     */
     public String extractTokenFromAuthorizationHeaderValue(final String authorizationHeaderValue) {
         String extractedToken = authorizationHeaderValue;
         if (authorizationHeaderValue.startsWith("Bearer")) {

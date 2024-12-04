@@ -18,7 +18,7 @@ import static edu.hm.dako.ecommerce.ProductService.LOGGER;
 public class DBService {
 
     @Inject
-    EntityManager em;
+    private EntityManager em;
 
     /**
      * Creates a ProductEntity from a Product and persists it in the database.
@@ -206,7 +206,7 @@ public class DBService {
     }
 
     /**
-     * Checks if there is enough stock for Reservation
+     * Checks if there is enough stock for Reservation.
      *
      * @param productID The ID of the product.
      * @param amount    The quantity to check.
@@ -253,7 +253,7 @@ public class DBService {
      * @param productID     The ID of the product.
      * @param amount        The quantity to reserve.
      */
-    public void ReserveProductsInDB(final String reservationID, final String productID, final int amount) {
+    public void reserveProductsInDB(final String reservationID, final String productID, final int amount) {
 
         List<Stock> stockOfProduct = getStockOfProduct(productID);
         if (stockIsAvailable(productID, amount)) {
