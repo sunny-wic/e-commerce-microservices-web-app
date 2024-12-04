@@ -1,10 +1,7 @@
 package edu.hm.dako.ecommerce;
 
 import edu.hm.dako.ProductServiceApi;
-import edu.hm.dako.model.DeleteReservationRequest;
-import edu.hm.dako.model.Product;
-import edu.hm.dako.model.ProductList;
-import edu.hm.dako.model.Reservation;
+import edu.hm.dako.model.*;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.WebApplicationException;
@@ -26,6 +23,55 @@ import java.util.logging.Logger;
 public class ProductService implements ProductServiceApi {
 
     static final Logger LOGGER = Logger.getLogger(ProductService.class.getName());
+
+    private final Problem unauthorized = generateNewProblem(
+            "No valid token",
+            Response.Status.UNAUTHORIZED.getStatusCode(),
+            "Provided token is not valid",
+            "http://localhost:8082/"
+    );
+
+    /**
+     * Problem object for forbidden access.
+     */
+    private final Problem forbidden = generateNewProblem(
+            "Access Forbidden: Insufficient Permissions",
+            Response.Status.FORBIDDEN.getStatusCode(),
+            "Lacking the necessary permissions to operate",
+            "http://localhost:8082/"
+    );
+
+    /**
+     * Problem object for not found error.
+     */
+    private final Problem notFound = generateNewProblem(
+            "Order not found",
+            Response.Status.NOT_FOUND.getStatusCode(),
+            "Resource could not be found",
+            "http://localhost:8082/"
+    );
+
+    /**
+     * Generates a new {@link Problem} object with the provided details.
+     * This method creates and returns a new instance of the {@link Problem} class,
+     * which represents an error or problem that occurred, typically used for API error handling.
+     * The problem includes a title, status code, details about the issue, and an instance identifier
+     * to give more context to the specific occurrence of the problem.
+     *
+     * @param title       the title of the problem, usually a brief description of the issue.
+     * @param statusCode  the HTTP status code representing the error (e.g., 400 for bad request).
+     * @param details     detailed information about the problem, typically used to describe the error.
+     * @param instance    a unique identifier for the instance of the problem (usually the URL or resource causing the issue).
+     * @return            a new {@link Problem} object populated with the provided information.
+     */
+    public Problem generateNewProblem(String title, Integer statusCode, String details, String instance) {
+        Problem problem = new Problem();
+        problem.setTitle(title);
+        problem.setStatus(statusCode);
+        problem.setDetail(details);
+        problem.setInstance(instance);
+        return problem;
+    }
 
     @Inject
     private DBService dbService;
@@ -60,7 +106,12 @@ public class ProductService implements ProductServiceApi {
     @Override
     public Product addProduct(final Product product, final String authorizationHeaderValue) {
         try {
-            validateToken(authorizationHeaderValue);
+            if (!validateToken(authorizationHeaderValue)) {
+                LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
+                throw new WebApplicationException(unauthorized.getTitle(),
+                        Response.status(unauthorized.getStatus()).entity(unauthorized).build());
+            }
+
             LOGGER.info("Authorizing user by role.");
             LOGGER.info("User role: " + extractRoleFromJwt(authorizationHeaderValue));
 
@@ -70,7 +121,8 @@ public class ProductService implements ProductServiceApi {
                 return convertToProduct(productEntity);
             }
             else  {
-                throw new WebApplicationException("Unauthorised but has no permission", Response.Status.FORBIDDEN);
+                throw new WebApplicationException(forbidden.getTitle(),
+                        Response.status(forbidden.getStatus()).entity(forbidden).build());
             }
         } catch (InvalidJwtException e) {
             throw new WebApplicationException("Unauthorized - Invalid token", Response.Status.UNAUTHORIZED);
@@ -87,7 +139,9 @@ public class ProductService implements ProductServiceApi {
     @Override
     public Reservation reserveProduct(final Reservation reservation, final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
-            throw new WebApplicationException("Unauthorized - Invalid token", Response.Status.UNAUTHORIZED);
+            LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
+            throw new WebApplicationException(unauthorized.getTitle(),
+                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
 
         ReservationEntity reservationEntity = dbService.createReservation();
@@ -123,8 +177,11 @@ public class ProductService implements ProductServiceApi {
     @Override
     public Reservation confirmReservation(final String id, final String body, final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
-            throw new WebApplicationException("Unauthorized - Invalid token", Response.Status.UNAUTHORIZED);
+            LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
+            throw new WebApplicationException(unauthorized.getTitle(),
+                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
+
         ReservationEntity updatedEntity = null;
 
         for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
@@ -143,7 +200,8 @@ public class ProductService implements ProductServiceApi {
         }
 
         if (updatedEntity == null) {
-            throw new WebApplicationException("Reservation not found.", Response.Status.NOT_FOUND);
+            throw new WebApplicationException(notFound.getTitle(),
+                    Response.status(notFound.getStatus()).entity(notFound).build());
         }
 
         return convertEntityToReservation(updatedEntity);
@@ -160,7 +218,9 @@ public class ProductService implements ProductServiceApi {
     public void deleteReservation(final String id, final DeleteReservationRequest deleteReservationRequest,
                                   final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
-            throw new WebApplicationException("Unauthorized - Invalid token", Response.Status.UNAUTHORIZED);
+            LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
+            throw new WebApplicationException(unauthorized.getTitle(),
+                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
         LOGGER.info("Number of reservations before deletion: " + dbService.getAllReservationsFromDB().size());
         boolean reservationFound = false;
@@ -174,7 +234,8 @@ public class ProductService implements ProductServiceApi {
             }
         }
         if (!reservationFound) {
-            throw new WebApplicationException("Reservation not found.", Response.Status.NOT_FOUND);
+            throw new WebApplicationException(notFound.getTitle(),
+                    Response.status(notFound.getStatus()).entity(notFound).build());
         }
         LOGGER.info("Number of reservations after deletion: " + dbService.getAllReservationsFromDB().size());
 
