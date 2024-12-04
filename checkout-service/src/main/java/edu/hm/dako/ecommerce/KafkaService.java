@@ -2,7 +2,7 @@ package edu.hm.dako.ecommerce;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-//import edu.hm.dako.model.HelloWorldData;
+import edu.hm.dako.model.Cart;
 import io.smallrye.reactive.messaging.ce.OutgoingCloudEventMetadata;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -34,15 +34,15 @@ public class KafkaService {
     /**
      * This method publishes a cloud event containing the provided data to the orders event channel.
      *
-     * @param helloWorldData The data that should be published to the orders channel
+     * @param cartReservationId The data that should be published to the orders channel
      */
-//    public void publishCloudEvent(final HelloWorldData helloWorldData) throws JsonProcessingException {
-//        OutgoingCloudEventMetadata<Object> cloudEventMetadata = OutgoingCloudEventMetadata.builder()
-//                .withType("orders")
-//                .withSource(URI.create("http://localhost:8083"))
-//                .withSubject("order-message").build();
-//
-//        String jsonDataForTransmission = objectMapper.writeValueAsString(helloWorldData);
-//        emitter.send(Message.of(jsonDataForTransmission).addMetadata(cloudEventMetadata));
-//    }
+    public void publishCloudEvent(final String cartReservationId) throws JsonProcessingException {
+        OutgoingCloudEventMetadata<Object> cloudEventMetadata = OutgoingCloudEventMetadata.builder()
+                .withType("orders")
+                .withSource(URI.create("http://localhost:8083"))
+                .withSubject("order-message").build();
+
+        String jsonDataForTransmission = objectMapper.writeValueAsString(cartReservationId);
+        emitter.send(Message.of(jsonDataForTransmission).addMetadata(cloudEventMetadata));
+    }
 }

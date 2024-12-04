@@ -57,6 +57,9 @@ components:
         cart_id:
           type: string
           description: Id for Shopping Cart
+        reservation_id:
+          type: string
+          description: Id for Reservation
         cart_items:
           type: array
           description: List of items
