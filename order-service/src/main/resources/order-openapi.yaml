@@ -61,7 +61,8 @@ paths:
           in: path
           required: true
           schema:
-            type: string
+            type: integer
+            format: int64
       responses:
         204:
           description: Order canceled successfully
@@ -110,8 +111,9 @@ components:
       type: object
       properties:
         id:
-          type: string
-          description: ID of the order
+          type: integer
+          format: int64
+          description: A unique ID
         user_id:
           type: string
           description: ID of the user
@@ -130,6 +132,10 @@ components:
     OrderItem:
       type: object
       properties:
+        id:
+          type: integer
+          format: int64
+          description: A unique ID
         product_id:
           type: string
           description: ID of the ordered product

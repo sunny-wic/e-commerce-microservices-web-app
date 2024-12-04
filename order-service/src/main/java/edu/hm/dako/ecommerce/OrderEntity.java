@@ -1,9 +1,6 @@
 package edu.hm.dako.ecommerce;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 import java.util.List;
 
@@ -18,33 +15,25 @@ public class OrderEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long orderId;
+    //@Column(name = "userId")
     private String userId;
+    //@Column(name = "reservationId")
     private String reservationId;
-    private List<OrderItemEntity> orderItemEntities;
+    //@Column(name = "status")
     private String status;
 
-    /**
-     * Default constructor for JPA.
-     */
-    public OrderEntity() {
-    }
+    //@ElementCollection(fetch = FetchType.EAGER)
+    //@CollectionTable(name = "orderItemEntities", joinColumns =
+    //@JoinColumn(name = "orderId")) // Setzt die Fremdschlüssel-Spalte in OrderItemEntity
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<OrderItemEntity> orderItemEntities;
 
     /**
-     * Constructs an OrderEntity with the specified details.
-     *
-     * @param orderId           the unique identifier of the order.
-     * @param userId            the unique identifier of the user placing the order.
-     * @param reservationId     the reservation ID associated with the order.
-     * @param orderItemEntities the list of items in the order.
-     * @param status            the status of the order (e.g., "pending", "shipped").
+     * Gets the order ID.
+     * default
      */
-    public OrderEntity(final Long orderId, final String userId, final String reservationId,
-                       final List<OrderItemEntity> orderItemEntities, final String status) {
-        this.orderId = orderId;
-        this.userId = userId;
-        this.reservationId = reservationId;
-        this.orderItemEntities = orderItemEntities;
-        this.status = status;
+    public OrderEntity() {
+
     }
 
     /**
@@ -52,7 +41,7 @@ public class OrderEntity {
      *
      * @return the unique identifier of the order.
      */
-    @Id
+
     public Long getOrderId() {
         return orderId;
     }

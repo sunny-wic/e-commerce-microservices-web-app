@@ -1,7 +1,6 @@
 package edu.hm.dako.ecommerce;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 /**
  * Represents an item in an order.
@@ -10,32 +9,55 @@ import jakarta.persistence.Id;
  */
 @Entity
 public class OrderItemEntity {
-
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    //@Column(name = "productId")
     private String productId;
+    //@Column(name = "productName")
     private String productName;
+    //@Column(name = "productType")
     private String productType;
+    //@Column(name = "shortDescription")
     private String shortDescription;
+    //@Column(name = "productPrice")
     private double productPrice;
+    //@Column(name = "quantity")
     private int quantity;
+    //@Column(name = "orderId")
+    @ManyToOne
+    private OrderEntity orderEntity;
 
     /**
-     * Constructs an OrderItemEntity with the specified details.
-     *
-     * @param productId        the unique identifier of the product.
-     * @param productName      the name of the product.
-     * @param productType      the type/category of the product.
-     * @param shortDescription a brief description of the product.
-     * @param productPrice     the price of the product.
-     * @param quantity         the quantity of the product in the order.
+     * default constructor.
      */
-    public OrderItemEntity(final String productId, final String productName, final String productType,
-                           final String shortDescription, final double productPrice, final int quantity) {
-        this.productId = productId;
-        this.productName = productName;
-        this.productType = productType;
-        this.shortDescription = shortDescription;
-        this.productPrice = productPrice;
-        this.quantity = quantity;
+    public OrderItemEntity() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(final Long id) {
+        this.id = id;
+    }
+
+    /**
+     * Returns the order (OrderEntity) to which this item belongs.
+     *
+     * @return The associated order.
+     */
+    public OrderEntity getOrderEntity() {
+        return orderEntity;
+    }
+
+    /**
+     * Sets the order (OrderEntity) to which this item belongs.
+     *
+     * @param orderEntity The associated order.
+     */
+    public void setOrderEntity(final OrderEntity orderEntity) {
+        this.orderEntity = orderEntity;
     }
 
     /**
@@ -43,7 +65,7 @@ public class OrderItemEntity {
      *
      * @return the product ID.
      */
-    @Id
+
     public String getProductId() {
         return productId;
     }
@@ -146,6 +168,19 @@ public class OrderItemEntity {
     public void setQuantity(final int quantity) {
         this.quantity = quantity;
     }
+
+    /*public String getOrderId() {
+        return orderId;
+    }
+
+    /**
+     * Sets the order (OrderEntity) to which this item belongs.
+     *
+     * @param orderId associated order.
+     */
+    //public void setOrderId(final String orderId) {
+    //this.orderId = orderId;
+    //}
 
     /**
      * Returns a string representation of the OrderItemEntity object.
