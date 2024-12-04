@@ -34,32 +34,7 @@ public class CheckoutService implements CheckoutServiceApi {
     }
 
     @Override
-    public void cancelOrder(String orderId, String authorizationHeaderValue) {
+    public void reserveCart(Cart cart, String authorizationHeaderValue) {
 
-    }
-
-    @Override
-    public void cancelReservation(String reservationId, String authorizationHeaderValue) {
-
-    }
-
-    @Override
-    public OrderResponse completeCheckout(CheckoutRequest checkoutRequest, String authorizationHeaderValue) {
-        return null;
-    }
-
-    @Override
-    public OrderResponse createOrder(OrderRequest orderRequest, String authorizationHeaderValue) {
-        return null;
-    }
-
-    @Override
-    public ReservationResponse createReservation(ReservationRequest reservationRequest, String authorizationHeaderValue) {
-        return null;
-    }
-
-    @Override
-    public OrderDetails getOrder(String orderId, String authorizationHeaderValue) {
-        return null;
     }
 }
