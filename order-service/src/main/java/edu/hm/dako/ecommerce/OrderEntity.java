@@ -22,15 +22,11 @@ public class OrderEntity {
     //@Column(name = "status")
     private String status;
 
-    //@ElementCollection(fetch = FetchType.EAGER)
-    //@CollectionTable(name = "orderItemEntities", joinColumns =
-    //@JoinColumn(name = "orderId")) // Setzt die Fremdschlüssel-Spalte in OrderItemEntity
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItemEntity> orderItemEntities;
 
     /**
-     * Gets the order ID.
-     * default
+     * Default constructor.
      */
     public OrderEntity() {
 

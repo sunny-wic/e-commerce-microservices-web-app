@@ -31,6 +31,15 @@ public class KafkaMessageConsumer {
     @Inject
     private DBService dbService;
 
+    /**
+     * Converts a {@link BasketItem} into an {@link OrderItemEntity}.
+     * Populates the {@link OrderItemEntity} fields based on the given {@link BasketItem}
+     * and associates it with the specified {@link OrderEntity}.
+     *
+     * @param basketItem  the {@link BasketItem} containing product details
+     * @param orderEntity the {@link OrderEntity} to associate with the resulting {@link OrderItemEntity}
+     * @return a populated {@link OrderItemEntity} associated with the given {@link OrderEntity}
+     */
     private static OrderItemEntity getOrderItemEntity(BasketItem basketItem, OrderEntity orderEntity) {
         OrderItemEntity orderItemEntity = new OrderItemEntity();
         orderItemEntity.setOrderEntity(orderEntity);
@@ -68,19 +77,19 @@ public class KafkaMessageConsumer {
         Basket basketInfo = objectMapper.readValue(cloudEventMetadata.getData(), Basket.class);
 
         LOGGER.info("Successfully parsed data received from Checkout " + basketInfo);
-
-        convertBasketToOrderEntity(basketInfo);
-
+        if (confirmReservation(basketInfo.getReservationId())) {
+            convertBasketToOrderEntity(basketInfo);
+        }
         return messageData.ack();
     }
 
     /**
      * Confirms a reservation for the given basket.
      *
-     * @param basketInfo the {@link Basket} object containing the reservation details
+     * @param reservationId for ProductService to identify
      * @return true if the reservation was successfully confirmed, false otherwise
      */
-    private boolean confirmReservation(Basket basketInfo) {
+    private boolean confirmReservation(String reservationId) {
         // something for ProductService
         return true;
     }

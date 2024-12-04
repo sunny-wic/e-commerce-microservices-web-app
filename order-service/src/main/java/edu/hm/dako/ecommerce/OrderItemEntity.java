@@ -12,19 +12,12 @@ public class OrderItemEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    //@Column(name = "productId")
     private String productId;
-    //@Column(name = "productName")
     private String productName;
-    //@Column(name = "productType")
     private String productType;
-    //@Column(name = "shortDescription")
     private String shortDescription;
-    //@Column(name = "productPrice")
     private double productPrice;
-    //@Column(name = "quantity")
     private int quantity;
-    //@Column(name = "orderId")
     @ManyToOne
     private OrderEntity orderEntity;
 
@@ -34,10 +27,20 @@ public class OrderItemEntity {
     public OrderItemEntity() {
     }
 
+    /**
+     * Gets the ID.
+     *
+     * @return the ID of the object
+     */
     public Long getId() {
         return id;
     }
 
+    /**
+     * Sets the ID.
+     *
+     * @param id the ID to set
+     */
     public void setId(final Long id) {
         this.id = id;
     }
@@ -65,7 +68,6 @@ public class OrderItemEntity {
      *
      * @return the product ID.
      */
-
     public String getProductId() {
         return productId;
     }
@@ -168,19 +170,6 @@ public class OrderItemEntity {
     public void setQuantity(final int quantity) {
         this.quantity = quantity;
     }
-
-    /*public String getOrderId() {
-        return orderId;
-    }
-
-    /**
-     * Sets the order (OrderEntity) to which this item belongs.
-     *
-     * @param orderId associated order.
-     */
-    //public void setOrderId(final String orderId) {
-    //this.orderId = orderId;
-    //}
 
     /**
      * Returns a string representation of the OrderItemEntity object.

@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
 /**
  * Service class that implements the OrderService API.
@@ -164,48 +163,6 @@ public class OrderService implements OrderServiceApi {
         ordersResponse.setOrders(orderList);
         LOGGER.info("Orders successfully fetched for user ID: " + userId);
         return ordersResponse;
-    }
-
-    /**
-     * Converts an {@link OrderEntity} to an {@link Order}.
-     *
-     * @param orderEntity the entity to be converted
-     * @return the converted {@link Order}
-     */
-    public Order convertToOrder(OrderEntity orderEntity) {
-        LOGGER.fine("Converting OrderEntity to Order for ID: " + orderEntity.getOrderId());
-        Order order = new Order();
-        order.setId(orderEntity.getOrderId());
-        order.setUserId(orderEntity.getUserId());
-        order.setReservationId(orderEntity.getReservationId());
-        order.setStatus(orderEntity.getStatus());
-
-        if (orderEntity.getOrderItemEntities() != null) {
-            LOGGER.fine("Mapping " + orderEntity.getOrderItemEntities().size() + " order items.");
-            List<OrderItem> orderItems = orderEntity.getOrderItemEntities().stream()
-                    .map(this::convertOrderItemEntity)
-                    .collect(Collectors.toList());
-            order.setItems(orderItems);
-        }
-        LOGGER.fine("Order conversion completed for ID: " + orderEntity.getOrderId());
-        return order;
-    }
-
-    /**
-     * Converts an {@link OrderItemEntity} to an {@link OrderItem}.
-     *
-     * @param orderItemEntity the {@link OrderItemEntity} to be converted
-     * @return the converted {@link OrderItem}
-     */
-    private OrderItem convertOrderItemEntity(OrderItemEntity orderItemEntity) {
-        OrderItem orderItem = new OrderItem();
-        orderItem.setProductId(orderItemEntity.getProductId());
-        orderItem.setProductName(orderItemEntity.getProductName());
-        orderItem.setProductType(orderItemEntity.getProductType());
-        orderItem.setShortDescription(orderItemEntity.getShortDescription());
-        orderItem.setProductPrice(orderItemEntity.getProductPrice());
-        orderItem.setQuantity(orderItemEntity.getQuantity());
-        return orderItem;
     }
 
     /**
