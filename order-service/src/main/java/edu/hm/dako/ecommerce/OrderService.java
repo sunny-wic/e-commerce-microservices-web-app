@@ -77,7 +77,9 @@ public class OrderService implements OrderServiceApi {
         //Create new ApiClient
         ApiClient apiClient = new ApiClient();
         //set authorizationHeaderValue
-        apiClient.addDefaultHeader("Validation", authorizationHeaderValue);
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+        //set BasePath to AuthenticationService
+        apiClient.setBasePath("http://localhost:8081");
         AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
         try {
             authenticationServiceApi.validateToken();
