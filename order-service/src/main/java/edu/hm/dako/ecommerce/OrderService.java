@@ -1,6 +1,9 @@
 package edu.hm.dako.ecommerce;
 
+import edu.hm.dako.ApiClient;
+import edu.hm.dako.ApiException;
 import edu.hm.dako.OrderServiceApi;
+import edu.hm.dako.authentication.AuthenticationServiceApi;
 import edu.hm.dako.model.Order;
 import edu.hm.dako.model.OrderItem;
 import edu.hm.dako.model.OrdersResponse;
@@ -27,7 +30,8 @@ import java.util.logging.Logger;
 @Transactional
 public class OrderService implements OrderServiceApi {
 
-    private static final Logger LOGGER = Logger.getLogger(OrderService.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(
+            OrderService.class.getName());
 
     /**
      * Problem object for unauthorized access.
@@ -68,9 +72,20 @@ public class OrderService implements OrderServiceApi {
      * @param authorizationHeaderValue the authorization header value containing the token
      * @return true if the token is valid, otherwise false
      */
-    private boolean validateToken(final String authorizationHeaderValue) {
-        LOGGER.info("Need to validate token " + authorizationHeaderValue);
-        return true;
+    private void validateToken(final String authorizationHeaderValue) {
+        LOGGER.info("Validate token " + authorizationHeaderValue);
+        //Create new ApiClient
+        ApiClient apiClient = new ApiClient();
+        //set authorizationHeaderValue
+        apiClient.addDefaultHeader("Validation", authorizationHeaderValue);
+        AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+        try {
+            authenticationServiceApi.validateToken();
+        } catch (ApiException e) {
+            LOGGER.info("Token Validation failed" + e.getMessage());
+            throw new WebApplicationException(unauthorized.getTitle(),
+                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
+        }
     }
 
     /**
@@ -86,26 +101,21 @@ public class OrderService implements OrderServiceApi {
     @Override
     public void cancelOrder(Long orderId, String authorizationHeaderValue) {
         LOGGER.info("Attempting to cancel order by id " + orderId);
-        if (!validateToken(authorizationHeaderValue)) {
-            LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
-            throw new WebApplicationException(unauthorized.getTitle(),
-                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
+        validateToken(authorizationHeaderValue);
+        OrderEntity orderToBeCancelled = dbService.getOrderById(orderId);
+        LOGGER.fine("Order retrieved from database: " + orderToBeCancelled.getOrderId());
+        String userId = extractEmailFromJwt(authorizationHeaderValue);
+        LOGGER.info("UserId extracted from token: " + userId);
+        if (!userId.equals(orderToBeCancelled.getUserId())) {
+            LOGGER.warning("User not allowed to access Order " + orderId);
+            throw new WebApplicationException(forbidden.getTitle(),
+                    Response.status(forbidden.getStatus()).entity(forbidden).build());
         } else {
-            OrderEntity orderToBeCancelled = dbService.getOrderById(orderId);
-            LOGGER.fine("Order retrieved from database: " + orderToBeCancelled.getOrderId());
-            String userId = extractEmailFromJwt(authorizationHeaderValue);
-            LOGGER.info("UserId extracted from token: " + userId);
-            if (!userId.equals(orderToBeCancelled.getUserId())) {
-                LOGGER.warning("User not allowed to access Order " + orderId);
-                throw new WebApplicationException(forbidden.getTitle(),
-                        Response.status(forbidden.getStatus()).entity(forbidden).build());
-            } else {
-                dbService.removeOrderEntityById(orderToBeCancelled.getOrderId());
-                LOGGER.info("Order " + orderId + " successfully cancelled");
-                cancelReservation(orderToBeCancelled.getReservationId());
-                LOGGER.info("Reservation with ID " + orderToBeCancelled.getReservationId()
-                        + " successfully cancelled");
-            }
+            dbService.removeOrderEntityById(orderToBeCancelled.getOrderId());
+            LOGGER.info("Order " + orderId + " successfully cancelled");
+            cancelReservation(orderToBeCancelled.getReservationId());
+            LOGGER.info("Reservation with ID " + orderToBeCancelled.getReservationId()
+                    + " successfully cancelled");
         }
     }
 
@@ -119,12 +129,7 @@ public class OrderService implements OrderServiceApi {
     @Override
     public OrdersResponse getOrders(String authorizationHeaderValue) {
         LOGGER.info("Getting Orders from User " + authorizationHeaderValue);
-        if (!validateToken(authorizationHeaderValue)) {
-            LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
-            throw new WebApplicationException(unauthorized.getTitle(),
-                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
-        }
-
+        validateToken(authorizationHeaderValue);
         OrdersResponse ordersResponse = new OrdersResponse();
         List<Order> orderList = new ArrayList<>();
         String userId = extractEmailFromJwt(authorizationHeaderValue);
