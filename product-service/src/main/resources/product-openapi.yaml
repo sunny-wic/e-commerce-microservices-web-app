@@ -241,7 +241,8 @@ components:
       type: object
       properties:
         id:
-          type: string
+          type: integer
+          format: int64
         name:
           type: string
         price:
@@ -267,19 +268,21 @@ components:
       type: object
       properties:
         id:
-          type: string
+          type: integer
+          format: int64
         reservation_items:
           type: array
           items:
-            $ref: '#/components/schemas/ReservationItem'
+            $ref: '#/components/schemas/ReservationItems'
         status:
           type: string
 
-    ReservationItem:
+    ReservationItems:
       type: object
       properties:
         product_id:
-          type: string
+          type: integer
+          format: int64
         quantity:
           type: integer
           format: int32

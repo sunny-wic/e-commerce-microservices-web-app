@@ -13,10 +13,11 @@ public class ProductEntity {
 
     private Long id;
     private String name;
-    private Integer stock;
     private Double price;
     private String shortDescription;
     private String description;
+    private Integer availableStock;
+    private Integer reservedStock;
 
     /**
      * Gets the ID of the product.
@@ -117,16 +118,24 @@ public class ProductEntity {
      *
      * @return The available stock of the product.
      */
-    public Integer getStock() {
-        return stock;
+    public Integer getAvailableStock() {
+        return availableStock;
     }
 
     /**
      * Sets the available stock of the product.
      *
-     * @param stock The stock to be set.
+     * @param availableStock The stock to be set.
      */
-    public void setStock(final int stock) {
-        this.stock = stock;
+    public void setAvailableStock(final int availableStock) {
+        this.availableStock = availableStock;
+    }
+
+    public Integer getReservedStock() {
+        return reservedStock;
+    }
+
+    public void setReservedStock(final Integer reservedStock) {
+        this.reservedStock = reservedStock;
     }
 }

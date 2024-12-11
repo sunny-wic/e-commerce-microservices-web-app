@@ -1,27 +1,30 @@
 package edu.hm.dako.ecommerce;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.*;
+
+import java.util.List;
 
 /**
  * Representing a reservation in the database.
  */
 @Entity
 public class ReservationEntity {
-
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String status;
+    @ElementCollection
+    @CollectionTable(name = "reservation_product_items",
+            joinColumns = @JoinColumn(name = "reservation_id"))
+    private List<ReservationProductItems> reservationProductItems;
+    @Enumerated(EnumType.STRING)
+    private ReservationStatus reservationStatus;
 
     /**
      * Gets the ID of the reservation.
      *
      * @return The ID of the reservation.
      */
-    @Id
-    @SequenceGenerator(name = "reservSeq", sequenceName = "reserv_id_seq", allocationSize = 1, initialValue = 1)
-    @GeneratedValue(generator = "reservSeq")
     public Long getId() {
         return id;
     }
@@ -51,5 +54,21 @@ public class ReservationEntity {
      */
     public void setStatus(final String status) {
         this.status = status;
+    }
+
+    public List<ReservationProductItems> getReservationProductItems() {
+        return reservationProductItems;
+    }
+
+    public void setReservationProductItems(List<ReservationProductItems> reservationProductItems) {
+        this.reservationProductItems = reservationProductItems;
+    }
+
+    public ReservationStatus getReservationStatus() {
+        return reservationStatus;
+    }
+
+    public void setReservationStatus(ReservationStatus reservationStatus) {
+        this.reservationStatus = reservationStatus;
     }
 }

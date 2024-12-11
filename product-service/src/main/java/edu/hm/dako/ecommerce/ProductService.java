@@ -58,11 +58,11 @@ public class ProductService implements ProductServiceApi {
      * The problem includes a title, status code, details about the issue, and an instance identifier
      * to give more context to the specific occurrence of the problem.
      *
-     * @param title       the title of the problem, usually a brief description of the issue.
-     * @param statusCode  the HTTP status code representing the error (e.g., 400 for bad request).
-     * @param details     detailed information about the problem, typically used to describe the error.
-     * @param instance    a unique identifier for the instance of the problem (usually the URL or resource causing the issue).
-     * @return            a new {@link Problem} object populated with the provided information.
+     * @param title      the title of the problem, usually a brief description of the issue.
+     * @param statusCode the HTTP status code representing the error (e.g., 400 for bad request).
+     * @param details    detailed information about the problem, typically used to describe the error.
+     * @param instance   a unique identifier for the instance of the problem (usually the URL or resource causing the issue).
+     * @return a new {@link Problem} object populated with the provided information.
      */
     public Problem generateNewProblem(String title, Integer statusCode, String details, String instance) {
         Problem problem = new Problem();
@@ -119,8 +119,7 @@ public class ProductService implements ProductServiceApi {
                 ProductEntity productEntity = dbService.createEntity(product);
                 LOGGER.info(String.valueOf(convertToProduct(productEntity)));
                 return convertToProduct(productEntity);
-            }
-            else  {
+            } else {
                 throw new WebApplicationException(forbidden.getTitle(),
                         Response.status(forbidden.getStatus()).entity(forbidden).build());
             }
@@ -145,11 +144,11 @@ public class ProductService implements ProductServiceApi {
         }
 
         ReservationEntity reservationEntity = dbService.createReservation();
-        reservation.setId(String.valueOf(reservationEntity.getId()));
+        reservation.setId(reservationEntity.getId());
         String reservationID = String.valueOf(reservationEntity.getId());
 
         for (int i = 0; i < reservation.getReservationItems().size(); i++) {
-            String prodID = reservation.getReservationItems().get(i).getProductId();
+            Long prodID = reservation.getReservationItems().get(i).getProductId();
             int quantity = reservation.getReservationItems().get(i).getQuantity();
             LOGGER.info("Product ID: " + prodID);
             LOGGER.info("Quantity: " + quantity);
@@ -159,12 +158,57 @@ public class ProductService implements ProductServiceApi {
                 dbService.abortReservation(reservationID);
                 return null;
             }
-            dbService.reserveProductsInDB(reservationID, prodID, quantity);
+            dbService.reserveProductsInDB(Long.valueOf(reservationID), String.valueOf(prodID), quantity);
         }
 
         reservationEntity.setStatus(reservation.getStatus());
-        return reservation;
-    }
+        return reservation;//
+         }
+
+        // Generiere eine ID für die Reservierung
+//        Long reservationId = dbService.createReservationId();
+//
+//        boolean allItemsReserved = true;
+//
+//        for (ReservationItem reservationItems : reservation.getReservationItems()) {
+//            ProductEntity productEntity = dbService.getProductEntityById(reservationItems.getProductId());
+//
+//            if (productEntity == null) {
+//                throw new WebApplicationException(notFound.getTitle(),
+//                        Response.status(notFound.getStatus()).entity(notFound).build());
+//            }
+//
+//            // Berechne den neuen reservierten Bestand nach der Reservierung
+//            int newReservedStock = productEntity.getReservedStock() + reservationItems.getQuantity();
+//
+//            if (newReservedStock > productEntity.getAvailableStock()) {
+//                allItemsReserved = false;
+//                LOGGER.warning("Insufficient available stock for product: " + productEntity.getId());
+//                break;
+//            } else {
+//                dbService.updateProductStock(productEntity, reservationItems.getQuantity());
+//                LOGGER.info("Reservierte Mengen: " + productEntity.getReservedStock());
+//                LOGGER.info("Verfügbares Lager: " + productEntity.getAvailableStock());
+//            }
+//        }
+//
+//        if (!allItemsReserved) {
+//            throw new WebApplicationException(notFound.getTitle(),
+//                    Response.status(notFound.getStatus()).entity(notFound).build());
+//
+//        } else {
+//            ReservationEntity reservationEntity = new ReservationEntity();
+//            reservationEntity.setId(reservationId);
+//            reservationEntity.setReservationStatus(ReservationStatus.RESERVED);
+//            reservationEntity.setReservationItems(reservation.getReservationItems());
+//
+//            dbService.saveReservation(reservationEntity);
+//
+//            reservation.setId(reservationId);
+//            reservation.setStatus(ReservationStatus.RESERVED.toString());
+//            return reservation;
+//        }
+//    }
 
     /**
      * Confirms a reservation by changing its status and updates its stock.
@@ -175,7 +219,8 @@ public class ProductService implements ProductServiceApi {
      * @return The updated reservation.
      */
     @Override
-    public Reservation confirmReservation(final String id, final String body, final String authorizationHeaderValue) {
+    public Reservation confirmReservation(final String id, final String body,
+                                          final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
             LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
             throw new WebApplicationException(unauthorized.getTitle(),
@@ -187,14 +232,11 @@ public class ProductService implements ProductServiceApi {
         for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
 
             if (Objects.equals(String.valueOf(entity.getId()), id)) {
-                LOGGER.info("Current status of Reservation: " + entity.getStatus());
-                entity.setStatus(body);
+                LOGGER.info("Current status of Reservation: " + entity.getReservationStatus());
+                entity.setReservationStatus(ReservationStatus.CONFIRMED);
                 updatedEntity = entity;
-                LOGGER.info("New status of Reservation: " + entity.getStatus());
-
-                if (Objects.equals(body, "Confirmed")) {
-                    dbService.releaseReservation(id);
-                }
+                LOGGER.info("New status of Reservation: " + entity.getReservationStatus());
+                dbService.releaseReservation(id);
                 break;
             }
         }
@@ -250,7 +292,7 @@ public class ProductService implements ProductServiceApi {
     private Product convertToProduct(final ProductEntity entity) {
         Product convertedProduct = new Product();
         if (entity.getId() != null) {
-            convertedProduct.setId(String.valueOf(entity.getId()));
+            convertedProduct.setId(entity.getId());
         }
         if (entity.getName() != null) {
             convertedProduct.setName(entity.getName());
@@ -264,9 +306,10 @@ public class ProductService implements ProductServiceApi {
         if (entity.getDescription() != null) {
             convertedProduct.setDescription(entity.getDescription());
         }
-        if (entity.getStock() != null) {
-            convertedProduct.setStock(entity.getStock());
+        if (entity.getAvailableStock() != null) {
+            convertedProduct.setStock(entity.getAvailableStock());
         }
+
         return convertedProduct;
     }
 
@@ -278,7 +321,7 @@ public class ProductService implements ProductServiceApi {
      */
     private Reservation convertEntityToReservation(final ReservationEntity entity) {
         Reservation reservation = new Reservation();
-        reservation.setId(String.valueOf(entity.getId()));
+        reservation.setId(entity.getId());
         reservation.setStatus(entity.getStatus());
         return reservation;
     }
@@ -290,13 +333,13 @@ public class ProductService implements ProductServiceApi {
      * @return
      */
     private boolean validateToken(final String authorizationHeaderValue) {
-        // ApiClient apiClient = new ApiClient();
-        // apiClient.setBasePath("http://localhost:8081");
-        // AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
-
-        LOGGER.info("Need to validate token " + authorizationHeaderValue);
-        // extract token fromauthorizationHeaderValue
-        //authenticationServiceApi.validate(token); -- once possible
+//        ApiClient apiClient = new ApiClient();
+//        apiClient.setBasePath("http://localhost:8081");
+//        AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+//
+//        LOGGER.info("Need to validate token " + authorizationHeaderValue);
+//        String token = extractTokenFromAuthorizationHeaderValue(authorizationHeaderValue);
+//        authenticationServiceApi.validate(token); -- once possible
         return true;
     }
 

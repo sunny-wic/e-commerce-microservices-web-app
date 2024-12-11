@@ -5,6 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
+import jakarta.transaction.Transactional;
 
 import java.util.List;
 import java.util.Objects;
@@ -14,6 +15,7 @@ import static edu.hm.dako.ecommerce.ProductService.LOGGER;
 /**
  * Service class for interacting with the database to manage products, reservations and stocks.
  */
+@Transactional
 @ApplicationScoped
 public class DBService {
 
@@ -36,10 +38,19 @@ public class DBService {
         productEntity.setShortDescription(entity.getShortDescription());
         productEntity.setDescription(entity.getDescription());
         // In Datenbank persistieren
-        productEntity.setStock(entity.getStock());
+        productEntity.setAvailableStock(entity.getStock());
+        productEntity.setReservedStock(0);
+
+        Long uniqueId;
+        do {
+            uniqueId = generateUniqueProductId();
+        } while (doesProductIdExist(uniqueId));
+
+        productEntity.setId(uniqueId);
+
         em.persist(productEntity);
-        if (productEntity.getStock() > 0) {
-            createStock(productEntity.getStock(), productEntity.getId(), productEntity.getName());
+        if (productEntity.getAvailableStock() > 0) {
+            createStock(productEntity.getAvailableStock(), productEntity.getId(), productEntity.getName());
         }
         return productEntity;
     }
@@ -85,6 +96,27 @@ public class DBService {
             stockOfProduct.setReserved(false);
             em.persist(stockOfProduct);
         }
+    }
+
+    /**
+     * Generates a unique product ID as a Long.
+     *
+     * @return A random Long value between 0 and 999.
+     */
+    private Long generateUniqueProductId() {
+        // Zufällige Zahl zwischen 0 und 999 generieren
+        return (long) (Math.random() * 1000);
+    }
+
+    /**
+     * Checks if a given product ID already exists in the database.
+     *
+     * @param productId The product ID to check as a Long.
+     * @return True if the product ID exists in the database, false otherwise.
+     */
+    private boolean doesProductIdExist(Long productId) {
+        ProductEntity productEntity = em.find(ProductEntity.class, productId);
+        return productEntity != null;
     }
 
     /**
@@ -174,7 +206,7 @@ public class DBService {
      */
     private void addStock(final String id) {
         ProductEntity product = getProductEntity(Long.valueOf(id));
-        product.setStock(product.getStock() + 1);
+        product.setAvailableStock(product.getAvailableStock() + 1);
     }
 
     /**
@@ -184,7 +216,7 @@ public class DBService {
     private void reduceStock(final String id) {
         // Reduziert den Bestand um eins.
         ProductEntity product = getProductEntity(Long.valueOf(id));
-        product.setStock(product.getStock() - 1);
+        product.setAvailableStock(product.getAvailableStock() - 1);
     }
 
     /**
@@ -212,9 +244,9 @@ public class DBService {
      * @param amount    The quantity to check.
      * @return True if there is enough stock
      */
-    public boolean stockIsAvailable(final String productID, final int amount) {
+    public boolean stockIsAvailable(final Long productID, final int amount) {
 
-        List<Stock> stockOfProduct = getStockOfProduct(productID);
+        List<Stock> stockOfProduct = getStockOfProduct(String.valueOf(productID));
         int availableStock = 0;
 
         for (Stock stock : stockOfProduct) {
@@ -253,23 +285,23 @@ public class DBService {
      * @param productID     The ID of the product.
      * @param amount        The quantity to reserve.
      */
-    public void reserveProductsInDB(final String reservationID, final String productID, final int amount) {
+    public void reserveProductsInDB(final Long reservationID, final String productID, final int amount) {
 
         List<Stock> stockOfProduct = getStockOfProduct(productID);
-        if (stockIsAvailable(productID, amount)) {
+        if (stockIsAvailable(Long.valueOf(productID), amount)) {
 
             int reserved = 0;
             for (Stock stock : stockOfProduct) {
                 // Reservierung in Stock eintragen
                 if (!stock.isReserved() && reserved < amount) {
                     stock.setReserved(true);
-                    stock.setReservedTo(reservationID);
+                    stock.setReservedTo(String.valueOf(reservationID));
                     reserved++;
                 }
             }
         } else {
             // Reservierungsitems verfügbar machen
-            abortReservation(reservationID);
+            abortReservation(String.valueOf(reservationID));
         }
     }
 
@@ -301,5 +333,56 @@ public class DBService {
     public List<Stock> getAllStocksFromDB() {
         Query query = em.createQuery("select t from " + Stock.class.getName() + " t", Stock.class);
         return query.getResultList();
+    }
+
+    public Long createReservationId() {
+        Long uniqueId;
+        do {
+            uniqueId = generateUniqueReservationId();
+        } while (doesReservationIdExist(uniqueId));
+        return uniqueId;
+    }
+
+    /**
+     * Generates a unique reservation ID as a Long.
+     *
+     * @return A random four-digit Long value between 1000 and 9999.
+     */
+    private Long generateUniqueReservationId() {
+        // Generate a random number between 1000 and 9999
+        return 1000L + (long) (Math.random() * 9000);
+    }
+
+    /**
+     * Checks if a given reservation ID already exists in the database.
+     *
+     * @param reservationId The reservation ID to check as a Long.
+     * @return True if the reservation ID exists in the database, false otherwise.
+     */
+    private boolean doesReservationIdExist(Long reservationId) {
+        // Convert Long to String and check if it exists in the database
+        ReservationEntity reservationEntity = em.find(ReservationEntity.class, reservationId);
+        return reservationEntity != null;
+    }
+
+    public ProductEntity getProductEntityById(Long productId) {
+        ProductEntity productEntity = em.find(ProductEntity.class, productId);
+        if (productEntity == null) {
+            throw new IllegalArgumentException("Product with the ID " + productId + " was not found.");
+        }
+        return productEntity;
+    }
+
+    public void updateProductStock(ProductEntity productEntity, Integer quantity) {
+        ProductEntity product = em.find(ProductEntity.class, productEntity.getId());
+        if (product == null) {
+            throw new IllegalArgumentException("Product not found with ID: " + productEntity.getId());
+        }
+        product.setReservedStock(product.getReservedStock() + quantity);
+        product.setAvailableStock(product.getAvailableStock() - quantity);
+    }
+
+    public void saveReservation(ReservationEntity reservationEntity) {
+        em.persist(reservationEntity);
     }
 }
