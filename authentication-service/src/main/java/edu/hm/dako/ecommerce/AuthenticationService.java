@@ -21,6 +21,7 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.PublicKey;
+import java.time.Instant;
 import java.util.logging.Logger;
 
 /**
@@ -37,18 +38,19 @@ public class AuthenticationService implements AuthenticationServiceApi {
 
     // Injection for accessing database service
     @Inject
-     private DBService dbService;
+    private DBService dbService;
 
     /**
      * This method is used for authenticating a user via login with the user's login information.
      * If successful a token is generated and signed.
-     * @param loginInfo the user's login information: an email and a password.
+     *
+     * @param loginInfo                the user's login information: an email and a password.
      * @param authorizationHeaderValue the authorization Header is not used for this method.
      * @return LoginResultData containing the token.
      * @throws WebApplicationException if the login information is invalid.
      */
     @Override
-    public LoginResultData login(LoginInfo loginInfo, String authorizationHeaderValue) {
+    public LoginResultData login(final LoginInfo loginInfo, String authorizationHeaderValue) {
         // checking if LoginInfo is valid
         if (checkIfLoginInfoIsValid(loginInfo)) {
             LOGGER.info("User password was valid, generating token and UserData");
@@ -93,12 +95,13 @@ public class AuthenticationService implements AuthenticationServiceApi {
 
     /**
      * This method is used for registering a new user in the database.
-     * @param loginInfo the login information provided by the user, email address and password chosen by the user.
+     *
+     * @param loginInfo                the login information provided by the user, email address and password chosen by the user.
      * @param authorizationHeaderValue authorizationHeaderValue the authorization Header is not used for this method.
      * @throws WebApplicationException if the provided email address is invalid or already in use.
      */
     @Override
-    public void register(LoginInfo loginInfo, String authorizationHeaderValue) {
+    public void register(final LoginInfo loginInfo, String authorizationHeaderValue) {
         // hashing user password first
         String hashedPassword = HashUtil.getPasswordHash(loginInfo.getPassword());
 
@@ -142,44 +145,20 @@ public class AuthenticationService implements AuthenticationServiceApi {
 
     /**
      * This method is used for checking if the token provided is valid or not.
+     *
      * @param authorizationHeaderValue the token that needs to be validated by the method.
      */
     @Override
-    public void validateToken(String authorizationHeaderValue) {
+    public void validateToken(final String authorizationHeaderValue) {
         // checking if token format is correct
         LOGGER.info("Checking token format: " + authorizationHeaderValue);
         if (authorizationHeaderValue != null && authorizationHeaderValue.startsWith("Bearer ")) {
-            // if correct extracting token
+            LOGGER.info("Token format correct, extracting token now");
+            //extracting token
             String extractToken = authorizationHeaderValue.substring(7);
-            LOGGER.info("Token format correct, extracted token: " + extractToken);
+            LOGGER.info("Token successfully extracted: " + extractToken);
             // checking token validation with PublicKey
-            try {
-                LOGGER.info("Trying to validate token now");
-                String publicKeyLocation = ConfigProvider.getConfig().getConfigValue("mp.jwt.verify.publickey.location").getValue();
-                String publicKeyData = KeyUtils.readKeyContent(publicKeyLocation);
-                PublicKey publicKey = KeyUtils.decodePublicKey(publicKeyData);
-                LOGGER.info("PublicKey successfully extracted.");
-                JWTParser jwtParser = new DefaultJWTParser();
-                JsonWebToken jsonWebToken = jwtParser.verify(extractToken, publicKey);
-                LOGGER.info("Token validated successfully: " + jsonWebToken.toString());
-            }
-            // catches GeneralSecurityException and IOException if PublicKey content can't be read or decoded
-            catch (GeneralSecurityException | IOException e) {
-                LOGGER.info("PublicKey could not be read or decoded");
-                Problem publicKeyException = generateNewProblem("PublicKey could not be read or decoded", Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
-                        "There was an issue in reading or decoding the public key.", "http://localhost:8081/");
-                throw new WebApplicationException(publicKeyException.getTitle(),
-                        Response.status(publicKeyException.getStatus()).entity(publicKeyException).build());
-            }
-            // catches ParseException if token can't be verified and throws new WebApplicationException
-            catch (ParseException e) {
-                LOGGER.info("Token could not be verified");
-                Problem unverifiableToken = generateNewProblem("Verifying token failed", Response.Status.UNAUTHORIZED.getStatusCode(),
-                        "The provided token could not be verified by the PublicKey, please try again with legitimate token.", "http://localhost:8081/");
-                throw new WebApplicationException(unverifiableToken.getTitle(),
-                        Response.status(unverifiableToken.getStatus()).entity(unverifiableToken).build());
-            }
-
+            verifyToken(extractToken);
         }
         // if token format is not correct throws WebApplicationException
         else {
@@ -192,14 +171,59 @@ public class AuthenticationService implements AuthenticationServiceApi {
     }
 
     /**
+     * this method checks a provided token by examining the expiration time and verifying with the public key.
+     *
+     * @param extractToken the provided token
+     */
+    public void verifyToken(final String extractToken) {
+        try {
+            LOGGER.info("Trying to validate token now");
+            String publicKeyLocation = ConfigProvider.getConfig().getConfigValue("mp.jwt.verify.publickey.location").getValue();
+            String publicKeyData = KeyUtils.readKeyContent(publicKeyLocation);
+            PublicKey publicKey = KeyUtils.decodePublicKey(publicKeyData);
+            LOGGER.info("PublicKey successfully extracted.");
+            JWTParser jwtParser = new DefaultJWTParser();
+            JsonWebToken jsonWebToken = jwtParser.verify(extractToken, publicKey);
+            LOGGER.info("Token successfully verified, checking expiration date now");
+
+            // checking if token is expired or expiration time is invalid
+            if (jsonWebToken.getExpirationTime() <= 0 || jsonWebToken.getExpirationTime() < Instant.now().getEpochSecond()) {
+                // throwing new WebApplicationException because of expired token
+                LOGGER.info("Token has expired or invalid expiration time");
+                Problem expiredTokenException = generateNewProblem("Expiration issue with token", Response.Status.UNAUTHORIZED.getStatusCode(),
+                        "The provided token is either expired or the expiration time is invalid.", "http://localhost:8081/");
+                throw new WebApplicationException(expiredTokenException.getTitle(), Response.status(expiredTokenException.getStatus()).entity(expiredTokenException).build());
+            }
+            LOGGER.info("Token was successfully validated: " + extractToken);
+        }
+        // catches GeneralSecurityException and IOException if PublicKey content can't be read or decoded
+        catch (GeneralSecurityException | IOException e) {
+            LOGGER.info("PublicKey could not be read or decoded");
+            Problem publicKeyException = generateNewProblem("PublicKey could not be read or decoded", Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
+                    "There was an issue in reading or decoding the public key.", "http://localhost:8081/");
+            throw new WebApplicationException(publicKeyException.getTitle(),
+                    Response.status(publicKeyException.getStatus()).entity(publicKeyException).build());
+        }
+        // catches ParseException if token can't be verified and throws new WebApplicationException
+        catch (ParseException e) {
+            LOGGER.info("Token could not be verified");
+            Problem unverifiableToken = generateNewProblem("Verifying token failed", Response.Status.UNAUTHORIZED.getStatusCode(),
+                    "The provided token could not be verified by the PublicKey, please try again with legitimate token.", "http://localhost:8081/");
+            throw new WebApplicationException(unverifiableToken.getTitle(),
+                    Response.status(unverifiableToken.getStatus()).entity(unverifiableToken).build());
+        }
+    }
+
+    /**
      * generates a new Problem object used for WebApplicationExceptions.
-     * @param title short summery of the problem type
+     *
+     * @param title      short summery of the problem type
      * @param statusCode The HTTP status code of the occurring problem
-     * @param details more detailed explanation of the problem
-     * @param instance URI of instance where the problem occurred
+     * @param details    more detailed explanation of the problem
+     * @param instance   URI of instance where the problem occurred
      * @return returns a problem object with the provided data
      */
-    public Problem generateNewProblem(String title, Integer statusCode, String details, String instance) {
+    public Problem generateNewProblem(final String title, final Integer statusCode, final String details, final String instance) {
         Problem problem = new Problem();
         problem.setTitle(title);
         problem.setStatus(statusCode);
@@ -210,9 +234,10 @@ public class AuthenticationService implements AuthenticationServiceApi {
 
     /**
      * checks the provided LoginInfo.
+     *
      * @param loginInfo contains the provided email and password by the user
      * @return true if password matches the user's password from the database
-     *         false if the password does not match the password in the database or if user is not registered yet
+     * false if the password does not match the password in the database or if user is not registered yet
      */
     private boolean checkIfLoginInfoIsValid(final LoginInfo loginInfo) {
 

@@ -66,7 +66,7 @@ public class UserEntity {
      * Sets the user's role.
      * @param role The role to set.
      */
-    void setRole(int role) {
+    void setRole(final int role) {
         this.role = role;
     }
 }
