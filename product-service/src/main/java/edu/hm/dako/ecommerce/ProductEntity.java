@@ -11,6 +11,9 @@ import jakarta.persistence.SequenceGenerator;
 @Entity
 public class ProductEntity {
 
+    @Id
+    @SequenceGenerator(name = "Seq", sequenceName = "id_seq", allocationSize = 1, initialValue = 1)
+    @GeneratedValue(generator = "Seq")
     private Long id;
     private String name;
     private Double price;
@@ -24,10 +27,6 @@ public class ProductEntity {
      *
      * @return The ID of the product.
      */
-    @Id
-    @SequenceGenerator(name = "Seq", sequenceName = "id_seq", allocationSize = 1, initialValue = 1)
-    @GeneratedValue(generator = "Seq")
-
     public Long getId() {
         return id;
     }

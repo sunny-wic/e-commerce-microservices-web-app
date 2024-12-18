@@ -13,9 +13,10 @@ public class Stock {
 
     private Long id;
     private String name;
-    private String prodID;
+    private Long prodID;
     private boolean reserved;
-    private String reservedTo;
+    private Long reservedTo;
+    private Integer quantity;
 
     /**
      * Gets the ID of the stock.
@@ -61,7 +62,7 @@ public class Stock {
      *
      * @return The product ID.
      */
-    public String getProdID() {
+    public Long getProdID() {
         return prodID;
     }
 
@@ -70,7 +71,7 @@ public class Stock {
      *
      * @param prodID The product ID to be set.
      */
-    public void setProdID(final String prodID) {
+    public void setProdID(final Long prodID) {
         this.prodID = prodID;
     }
 
@@ -97,7 +98,7 @@ public class Stock {
      *
      * @return The reservation ID.
      */
-    public String getReservedTo() {
+    public Long getReservedTo() {
         return reservedTo;
     }
 
@@ -106,7 +107,15 @@ public class Stock {
      *
      * @param reservedTo The reservation ID to be set.
      */
-    public void setReservedTo(final String reservedTo) {
+    public void setReservedTo(final Long reservedTo) {
         this.reservedTo = reservedTo;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
     }
 }

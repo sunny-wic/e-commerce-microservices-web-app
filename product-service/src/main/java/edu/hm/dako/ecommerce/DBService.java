@@ -9,6 +9,7 @@ import jakarta.transaction.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Logger;
 
 import static edu.hm.dako.ecommerce.ProductService.LOGGER;
 
@@ -40,18 +41,9 @@ public class DBService {
         // In Datenbank persistieren
         productEntity.setAvailableStock(entity.getStock());
         productEntity.setReservedStock(0);
-
-        Long uniqueId;
-        do {
-            uniqueId = generateUniqueProductId();
-        } while (doesProductIdExist(uniqueId));
-
-        productEntity.setId(uniqueId);
-
+        productEntity.setId(entity.getId());
         em.persist(productEntity);
-        if (productEntity.getAvailableStock() > 0) {
-            createStock(productEntity.getAvailableStock(), productEntity.getId(), productEntity.getName());
-        }
+
         return productEntity;
     }
 
@@ -91,7 +83,7 @@ public class DBService {
         for (int i = 0; i < stock; i++) {
             // Stock Eintrag erstellen
             Stock stockOfProduct = new Stock();
-            stockOfProduct.setProdID(String.valueOf(id));
+            stockOfProduct.setProdID(id);
             stockOfProduct.setName(name);
             stockOfProduct.setReserved(false);
             em.persist(stockOfProduct);
@@ -124,10 +116,8 @@ public class DBService {
      *
      * @return The created ReservationEntity.
      */
-    public ReservationEntity createReservation() {
-        ReservationEntity reservation = new ReservationEntity();
-        em.persist(reservation);
-        return reservation;
+    public void createReservation(ReservationEntity reservationEntity) {
+        em.persist(reservationEntity);
     }
 
     /**
@@ -172,7 +162,7 @@ public class DBService {
      *
      * @param reservationID The ID of the reservation to be released.
      */
-    public void releaseReservation(final String reservationID) {
+    public void releaseReservation(final Long reservationID) {
 
         for (Stock stock : getAllStocksFromDB()) {
 
@@ -187,7 +177,7 @@ public class DBService {
      *
      * @param reservationID The ID of the reservation.
      */
-    public void getItemsBack(final String reservationID) {
+    public void getItemsBack(final Long reservationID) {
 
         for (Stock stock : getAllStocksFromDB()) {
 
@@ -204,7 +194,7 @@ public class DBService {
      * Increases the stock of a product by one.
      * @param id
      */
-    private void addStock(final String id) {
+    private void addStock(final Long id) {
         ProductEntity product = getProductEntity(Long.valueOf(id));
         product.setAvailableStock(product.getAvailableStock() + 1);
     }
@@ -213,9 +203,9 @@ public class DBService {
      * Reduces the stock of a product by one.
      * @param id The ID of the product as a String.
      */
-    private void reduceStock(final String id) {
+    private void reduceStock(final Long id) {
         // Reduziert den Bestand um eins.
-        ProductEntity product = getProductEntity(Long.valueOf(id));
+        ProductEntity product = getProductEntity(id);
         product.setAvailableStock(product.getAvailableStock() - 1);
     }
 
@@ -225,7 +215,7 @@ public class DBService {
      * @param productID The ID of the product.
      * @return The list of stock items for the specified product.
      */
-    public List<Stock> getStockOfProduct(final String productID) {
+    public List<Stock> getStockOfProduct(final Long productID) {
 
         List<Stock> allStocksFromDB = getAllStocksFromDB();
         for (int i = allStocksFromDB.size() - 1; i >= 0; i--) {
@@ -246,7 +236,7 @@ public class DBService {
      */
     public boolean stockIsAvailable(final Long productID, final int amount) {
 
-        List<Stock> stockOfProduct = getStockOfProduct(String.valueOf(productID));
+        List<Stock> stockOfProduct = getStockOfProduct(productID);
         int availableStock = 0;
 
         for (Stock stock : stockOfProduct) {
@@ -266,7 +256,7 @@ public class DBService {
      *
      * @param reservationID The ID of the reservation to be aborted.
      */
-    public void abortReservation(final String reservationID) {
+    public void abortReservation(final Long reservationID) {
 
         List<Stock> allStocks = getAllStocksFromDB();
         for (Stock stock : allStocks) {
@@ -285,23 +275,23 @@ public class DBService {
      * @param productID     The ID of the product.
      * @param amount        The quantity to reserve.
      */
-    public void reserveProductsInDB(final Long reservationID, final String productID, final int amount) {
+    public void reserveProductsInDB(final Long reservationID, final Long productID, final int amount) {
 
         List<Stock> stockOfProduct = getStockOfProduct(productID);
-        if (stockIsAvailable(Long.valueOf(productID), amount)) {
+        if (stockIsAvailable(productID, amount)) {
 
             int reserved = 0;
             for (Stock stock : stockOfProduct) {
                 // Reservierung in Stock eintragen
                 if (!stock.isReserved() && reserved < amount) {
                     stock.setReserved(true);
-                    stock.setReservedTo(String.valueOf(reservationID));
+                    stock.setReservedTo(reservationID);
                     reserved++;
                 }
             }
         } else {
             // Reservierungsitems verfügbar machen
-            abortReservation(String.valueOf(reservationID));
+            abortReservation(reservationID);
         }
     }
 
@@ -373,6 +363,7 @@ public class DBService {
         return productEntity;
     }
 
+    @Transactional
     public void updateProductStock(ProductEntity productEntity, Integer quantity) {
         ProductEntity product = em.find(ProductEntity.class, productEntity.getId());
         if (product == null) {

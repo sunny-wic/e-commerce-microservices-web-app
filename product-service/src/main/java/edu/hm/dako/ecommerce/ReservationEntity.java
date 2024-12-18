@@ -1,5 +1,6 @@
 package edu.hm.dako.ecommerce;
 
+import edu.hm.dako.model.Reservation;
 import jakarta.persistence.*;
 
 import java.util.List;
@@ -12,13 +13,11 @@ public class ReservationEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String status;
     @ElementCollection
     @CollectionTable(name = "reservation_product_items",
             joinColumns = @JoinColumn(name = "reservation_id"))
     private List<ReservationProductItems> reservationProductItems;
-    @Enumerated(EnumType.STRING)
-    private ReservationStatus reservationStatus;
+    private Reservation.ReservationsStatusEnum reservationStatus;
 
     /**
      * Gets the ID of the reservation.
@@ -38,24 +37,6 @@ public class ReservationEntity {
         this.id = id;
     }
 
-    /**
-     * Gets the status of the reservation.
-     *
-     * @return The status of the reservation.
-     */
-    public String getStatus() {
-        return status;
-    }
-
-    /**
-     * Sets the status of the reservation.
-     *
-     * @param status The status to be set.
-     */
-    public void setStatus(final String status) {
-        this.status = status;
-    }
-
     public List<ReservationProductItems> getReservationProductItems() {
         return reservationProductItems;
     }
@@ -64,11 +45,11 @@ public class ReservationEntity {
         this.reservationProductItems = reservationProductItems;
     }
 
-    public ReservationStatus getReservationStatus() {
+    public Reservation.ReservationsStatusEnum getReservationStatus() {
         return reservationStatus;
     }
 
-    public void setReservationStatus(ReservationStatus reservationStatus) {
+    public void setReservationStatus (Reservation.ReservationsStatusEnum reservationStatus) {
         this.reservationStatus = reservationStatus;
     }
 }

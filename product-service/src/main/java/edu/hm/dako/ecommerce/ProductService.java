@@ -45,7 +45,7 @@ public class ProductService implements ProductServiceApi {
      * Problem object for not found error.
      */
     private final Problem notFound = generateNewProblem(
-            "Order not found",
+            "Reservation is not found",
             Response.Status.NOT_FOUND.getStatusCode(),
             "Resource could not be found",
             "http://localhost:8082/"
@@ -135,7 +135,7 @@ public class ProductService implements ProductServiceApi {
      * @param authorizationHeaderValue The authorization token in the request header.
      * @return The Reservation object.
      */
-    @Override
+//    @Override
     public Reservation reserveProduct(final Reservation reservation, final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
             LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
@@ -143,84 +143,43 @@ public class ProductService implements ProductServiceApi {
                     Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
 
-        ReservationEntity reservationEntity = dbService.createReservation();
+        ReservationEntity reservationEntity = new ReservationEntity();
+        reservationEntity.setId(dbService.createReservationId());
         reservation.setId(reservationEntity.getId());
-        String reservationID = String.valueOf(reservationEntity.getId());
+        Long reservID = reservationEntity.getId();
+        dbService.createReservation(reservationEntity);
 
-        for (int i = 0; i < reservation.getReservationItems().size(); i++) {
-            Long prodID = reservation.getReservationItems().get(i).getProductId();
-            int quantity = reservation.getReservationItems().get(i).getQuantity();
+        for (ReservationItem reservationItem : reservation.getReservationItems()) {
+            Long prodID = reservationItem.getProductId();
+            int quantity = reservationItem.getQuantity();
             LOGGER.info("Product ID: " + prodID);
             LOGGER.info("Quantity: " + quantity);
-            LOGGER.info("Reservation ID = " + reservationID);
+            LOGGER.info("Reservation ID = " + reservID);
 
             if (!dbService.stockIsAvailable(prodID, quantity)) {
-                dbService.abortReservation(reservationID);
-                return null;
+                dbService.abortReservation(reservID);
+                LOGGER.severe("Reservation failed. Aborting Reservation ID: " + reservID);
+                reservation.setReservationsStatus(Reservation.ReservationsStatusEnum.CANCELED);
+                return reservation;
+            } else {
+                dbService.reserveProductsInDB(reservID, prodID, quantity);
             }
-            dbService.reserveProductsInDB(Long.valueOf(reservationID), String.valueOf(prodID), quantity);
         }
 
-        reservationEntity.setStatus(reservation.getStatus());
-        return reservation;//
-         }
-
-        // Generiere eine ID für die Reservierung
-//        Long reservationId = dbService.createReservationId();
-//
-//        boolean allItemsReserved = true;
-//
-//        for (ReservationItem reservationItems : reservation.getReservationItems()) {
-//            ProductEntity productEntity = dbService.getProductEntityById(reservationItems.getProductId());
-//
-//            if (productEntity == null) {
-//                throw new WebApplicationException(notFound.getTitle(),
-//                        Response.status(notFound.getStatus()).entity(notFound).build());
-//            }
-//
-//            // Berechne den neuen reservierten Bestand nach der Reservierung
-//            int newReservedStock = productEntity.getReservedStock() + reservationItems.getQuantity();
-//
-//            if (newReservedStock > productEntity.getAvailableStock()) {
-//                allItemsReserved = false;
-//                LOGGER.warning("Insufficient available stock for product: " + productEntity.getId());
-//                break;
-//            } else {
-//                dbService.updateProductStock(productEntity, reservationItems.getQuantity());
-//                LOGGER.info("Reservierte Mengen: " + productEntity.getReservedStock());
-//                LOGGER.info("Verfügbares Lager: " + productEntity.getAvailableStock());
-//            }
-//        }
-//
-//        if (!allItemsReserved) {
-//            throw new WebApplicationException(notFound.getTitle(),
-//                    Response.status(notFound.getStatus()).entity(notFound).build());
-//
-//        } else {
-//            ReservationEntity reservationEntity = new ReservationEntity();
-//            reservationEntity.setId(reservationId);
-//            reservationEntity.setReservationStatus(ReservationStatus.RESERVED);
-//            reservationEntity.setReservationItems(reservation.getReservationItems());
-//
-//            dbService.saveReservation(reservationEntity);
-//
-//            reservation.setId(reservationId);
-//            reservation.setStatus(ReservationStatus.RESERVED.toString());
-//            return reservation;
-//        }
-//    }
+        reservationEntity.setReservationStatus(Reservation.ReservationsStatusEnum.RESERVED);
+        reservation.setReservationsStatus(reservationEntity.getReservationStatus());
+        return reservation;
+    }
 
     /**
      * Confirms a reservation by changing its status and updates its stock.
      *
      * @param id                       The ID of the reservation to be confirmed.
-     * @param body                     The updated status for the reservation.
      * @param authorizationHeaderValue The authorization token in the request header.
      * @return The updated reservation.
      */
     @Override
-    public Reservation confirmReservation(final String id, final String body,
-                                          final String authorizationHeaderValue) {
+    public Reservation confirmReservation(final Long id, final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
             LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
             throw new WebApplicationException(unauthorized.getTitle(),
@@ -231,9 +190,9 @@ public class ProductService implements ProductServiceApi {
 
         for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
 
-            if (Objects.equals(String.valueOf(entity.getId()), id)) {
+            if (Objects.equals(entity.getId(), id)) {
                 LOGGER.info("Current status of Reservation: " + entity.getReservationStatus());
-                entity.setReservationStatus(ReservationStatus.CONFIRMED);
+                entity.setReservationStatus(Reservation.ReservationsStatusEnum.CONFIRMED);
                 updatedEntity = entity;
                 LOGGER.info("New status of Reservation: " + entity.getReservationStatus());
                 dbService.releaseReservation(id);
@@ -253,11 +212,10 @@ public class ProductService implements ProductServiceApi {
      * Deletes a reservation by ID.
      *
      * @param id                       The ID of the reservation to be deleted.
-     * @param deleteReservationRequest The request containing additional information for deletion.
      * @param authorizationHeaderValue The authorization token in the request header.
      */
     @Override
-    public void deleteReservation(final String id, final DeleteReservationRequest deleteReservationRequest,
+    public void deleteReservation(final Long id,
                                   final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
             LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
@@ -268,11 +226,12 @@ public class ProductService implements ProductServiceApi {
         boolean reservationFound = false;
         for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
 
-            if (Objects.equals(String.valueOf(entity.getId()), id)) {
+            if (Objects.equals(entity.getId(), id)) {
+                LOGGER.info("Die ID: " + id + "und die EntitätsID: " + entity.getId());
                 reservationFound = true;
                 dbService.getItemsBack(id);
                 dbService.abortReservation(id);
-                dbService.removeReservationWithID(Long.valueOf(id));
+                dbService.removeReservationWithID(id);
             }
         }
         if (!reservationFound) {
@@ -322,7 +281,7 @@ public class ProductService implements ProductServiceApi {
     private Reservation convertEntityToReservation(final ReservationEntity entity) {
         Reservation reservation = new Reservation();
         reservation.setId(entity.getId());
-        reservation.setStatus(entity.getStatus());
+        // reservation.setStatus(entity.getStatus());
         return reservation;
     }
 

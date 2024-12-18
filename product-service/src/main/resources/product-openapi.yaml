@@ -134,18 +134,14 @@ paths:
         description: ID of the reservation
         required: true
         schema:
-          type: string
+          type: integer
+          format: int64
 
     put:
       tags:
         - Product Service
       description: Confirm product reservations. Changes the status of the reservation and updates stock.
       operationId: confirmReservation
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: string
       responses:
         default:
           description: Unexpected error
@@ -182,16 +178,6 @@ paths:
         - Product Service
       description: Updates inventory by canceling reserved stock.
       operationId: deleteReservation
-      requestBody:
-        content:
-          application/json:
-            schema:
-              allOf:
-                - $ref: '#/components/schemas/Reservation'
-                - type: object
-                  properties:
-                    id:
-                      type: string
       security:
         - BearerAuth: [ ]
       responses:
@@ -273,11 +259,15 @@ components:
         reservation_items:
           type: array
           items:
-            $ref: '#/components/schemas/ReservationItems'
-        status:
-          type: string
+            $ref: '#/components/schemas/ReservationItem'
+        reservations_status:
+            type: string
+            enum:
+              - CONFIRMED
+              - CANCELED
+              - RESERVED
 
-    ReservationItems:
+    ReservationItem:
       type: object
       properties:
         product_id:
