@@ -24,6 +24,9 @@ public class ProductService implements ProductServiceApi {
 
     static final Logger LOGGER = Logger.getLogger(ProductService.class.getName());
 
+    /**
+     * Problem object for unauthorized access.
+     */
     private final Problem unauthorized = generateNewProblem(
             "No valid token",
             Response.Status.UNAUTHORIZED.getStatusCode(),
@@ -48,6 +51,25 @@ public class ProductService implements ProductServiceApi {
             "Reservation is not found",
             Response.Status.NOT_FOUND.getStatusCode(),
             "Resource could not be found",
+            "http://localhost:8082/"
+    );
+    /**
+     * Problem object for bad request error.
+     */
+    private final Problem badRequest = generateNewProblem(
+            "Invalid Request",
+            Response.Status.BAD_REQUEST.getStatusCode(),
+            "The request could not be processed due to invalid input or conflict",
+            "http://localhost:8082/"
+    );
+
+    /**
+     * Problem object for conflicts.
+     */
+    private final Problem conflictProblem = generateNewProblem(
+            "Reservation Already Confirmed",
+            Response.Status.CONFLICT.getStatusCode(),
+            "The reservation is already confirmed and cannot be confirmed again.",
             "http://localhost:8082/"
     );
 
@@ -84,17 +106,23 @@ public class ProductService implements ProductServiceApi {
      */
     @Override
     public ProductList getProducts(final String authorizationHeaderValue) {
-        ProductList productList = new ProductList();
-        List<Product> products = new ArrayList<>();
+        try {
+            ProductList productList = new ProductList();
+            List<Product> products = new ArrayList<>();
 
-        if (!dbService.getAllProductsFromDB().isEmpty()) {
-            for (ProductEntity dbProduct : dbService.getAllProductsFromDB()) {
-                Product convertedProduct = convertToProduct(dbProduct);
-                products.add(convertedProduct);
+            if (!dbService.getAllProductsFromDB().isEmpty()) {
+                for (ProductEntity dbProduct : dbService.getAllProductsFromDB()) {
+                    Product convertedProduct = convertToProduct(dbProduct);
+                    products.add(convertedProduct);
+                }
             }
+            productList.setProducts(products);
+            return productList;
+        } catch (Exception e) {
+            LOGGER.severe("Failed to process request: " + e.getMessage());
+            throw new WebApplicationException(badRequest.getTitle(),
+                    Response.status(badRequest.getStatus()).entity(badRequest).build());
         }
-        productList.setProducts(products);
-        return productList;
     }
 
     /**
@@ -135,7 +163,7 @@ public class ProductService implements ProductServiceApi {
      * @param authorizationHeaderValue The authorization token in the request header.
      * @return The Reservation object.
      */
-//    @Override
+    @Override
     public Reservation reserveProduct(final Reservation reservation, final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
             LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
@@ -143,32 +171,42 @@ public class ProductService implements ProductServiceApi {
                     Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
 
-        ReservationEntity reservationEntity = new ReservationEntity();
-        reservationEntity.setId(dbService.createReservationId());
-        reservation.setId(reservationEntity.getId());
-        Long reservID = reservationEntity.getId();
-        dbService.createReservation(reservationEntity);
+        try {
+            ReservationEntity reservationEntity = new ReservationEntity();
+            reservationEntity.setId(reservation.getId());
+            dbService.saveReservation(reservationEntity);
+            Long reservID = reservationEntity.getId();
 
-        for (ReservationItem reservationItem : reservation.getReservationItems()) {
-            Long prodID = reservationItem.getProductId();
-            int quantity = reservationItem.getQuantity();
-            LOGGER.info("Product ID: " + prodID);
-            LOGGER.info("Quantity: " + quantity);
-            LOGGER.info("Reservation ID = " + reservID);
+            for (ReservationItem reservationItem : reservation.getReservationItems()) {
+                Long prodID = reservationItem.getProductId();
+                int quantity = reservationItem.getQuantity();
+                LOGGER.info("Product ID: " + prodID);
+                LOGGER.info("Quantity: " + quantity);
+                LOGGER.info("Reservation ID = " + reservID);
 
-            if (!dbService.stockIsAvailable(prodID, quantity)) {
-                dbService.abortReservation(reservID);
-                LOGGER.severe("Reservation failed. Aborting Reservation ID: " + reservID);
-                reservation.setReservationsStatus(Reservation.ReservationsStatusEnum.CANCELED);
-                return reservation;
-            } else {
-                dbService.reserveProductsInDB(reservID, prodID, quantity);
+                if (!dbService.stockIsAvailable(prodID, quantity)) {
+                    dbService.abortReservation(reservID);
+                    dbService.removeReservationWithID(reservID);
+                    LOGGER.severe("Reservation failed. Aborting Reservation ID: " + reservID);
+                    reservation.setReservationsStatus(Reservation.ReservationsStatusEnum.CANCELED);
+                    return reservation;
+                } else {
+                    dbService.reserveProductsInDB(reservID, prodID, quantity);
+                    LOGGER.info("Start persisting reservation with the ID: " + reservID);
+                }
             }
-        }
+            reservation.setId(reservationEntity.getId());
+            reservationEntity.setReservationStatus(Reservation.ReservationsStatusEnum.RESERVED);
+            reservation.setReservationsStatus(reservationEntity.getReservationStatus());
 
-        reservationEntity.setReservationStatus(Reservation.ReservationsStatusEnum.RESERVED);
-        reservation.setReservationsStatus(reservationEntity.getReservationStatus());
-        return reservation;
+            LOGGER.info(String.valueOf(reservation.getId()));
+            return reservation;
+
+        } catch (Exception e) {
+            LOGGER.severe("Error during reservation request: " + e.getMessage());
+            throw new WebApplicationException(badRequest.getTitle(),
+                    Response.status(badRequest.getStatus()).entity(badRequest).build());
+        }
     }
 
     /**
@@ -186,16 +224,22 @@ public class ProductService implements ProductServiceApi {
                     Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
 
+        LOGGER.info("Find ReservationID " + id + " in the database");
         ReservationEntity updatedEntity = null;
 
         for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
 
             if (Objects.equals(entity.getId(), id)) {
-                LOGGER.info("Current status of Reservation: " + entity.getReservationStatus());
-                entity.setReservationStatus(Reservation.ReservationsStatusEnum.CONFIRMED);
+
+                if (entity.getReservationStatus() == Reservation.ReservationsStatusEnum.CONFIRMED) {
+                    LOGGER.severe("Reservation is already CONFIRMED, ");
+                    throw new WebApplicationException(conflictProblem.getTitle(),
+                            Response.status(conflictProblem.getStatus()).entity(conflictProblem).build());
+                }
+
                 updatedEntity = entity;
-                LOGGER.info("New status of Reservation: " + entity.getReservationStatus());
-                dbService.releaseReservation(id);
+                updatedEntity.setReservationStatus(Reservation.ReservationsStatusEnum.CONFIRMED);
+                LOGGER.info("New status of Reservation: " + updatedEntity.getReservationStatus());
                 break;
             }
         }
@@ -203,9 +247,12 @@ public class ProductService implements ProductServiceApi {
         if (updatedEntity == null) {
             throw new WebApplicationException(notFound.getTitle(),
                     Response.status(notFound.getStatus()).entity(notFound).build());
+        } else {
+            Reservation reservation = new Reservation();
+            reservation.setId(updatedEntity.getId());
+            reservation.setReservationsStatus(updatedEntity.getReservationStatus());
+            return reservation;
         }
-
-        return convertEntityToReservation(updatedEntity);
     }
 
     /**
@@ -215,31 +262,31 @@ public class ProductService implements ProductServiceApi {
      * @param authorizationHeaderValue The authorization token in the request header.
      */
     @Override
-    public void deleteReservation(final Long id,
-                                  final String authorizationHeaderValue) {
+    public void deleteReservation(final Long id, final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
             LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
             throw new WebApplicationException(unauthorized.getTitle(),
                     Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
-        LOGGER.info("Number of reservations before deletion: " + dbService.getAllReservationsFromDB().size());
-        boolean reservationFound = false;
-        for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
 
-            if (Objects.equals(entity.getId(), id)) {
-                LOGGER.info("Die ID: " + id + "und die EntitätsID: " + entity.getId());
-                reservationFound = true;
-                dbService.getItemsBack(id);
-                dbService.abortReservation(id);
-                dbService.removeReservationWithID(id);
-            }
-        }
-        if (!reservationFound) {
+        LOGGER.info("Number of reservations before deletion: " + dbService.getAllReservationsFromDB().size());
+
+        ReservationEntity reservationEntity = dbService.getReservationById(id);
+
+        if (reservationEntity == null) {
             throw new WebApplicationException(notFound.getTitle(),
                     Response.status(notFound.getStatus()).entity(notFound).build());
+        } else if (reservationEntity.getReservationStatus() == Reservation.ReservationsStatusEnum.CONFIRMED) {
+            LOGGER.severe("Reservation is already CONFIRMED, request is not feasible!");
+            throw new WebApplicationException(badRequest.getTitle(),
+                    Response.status(badRequest.getStatus()).entity(badRequest).build());
+        } else {
+            dbService.abortReservation(id); // ReservationProductItems freigeben
+            dbService.removeReservationWithID(id);
         }
-        LOGGER.info("Number of reservations after deletion: " + dbService.getAllReservationsFromDB().size());
 
+        LOGGER.info("Successfully deleted reservation with ID: " + id);
+        LOGGER.info("Number of reservations after deletion: " + dbService.getAllReservationsFromDB().size());
     }
 
     /**
@@ -270,19 +317,6 @@ public class ProductService implements ProductServiceApi {
         }
 
         return convertedProduct;
-    }
-
-    /**
-     * Converts a ReservationEntity to a Reservation object.
-     *
-     * @param entity The ReservationEntity to be converted.
-     * @return The converted Reservation object.
-     */
-    private Reservation convertEntityToReservation(final ReservationEntity entity) {
-        Reservation reservation = new Reservation();
-        reservation.setId(entity.getId());
-        // reservation.setStatus(entity.getStatus());
-        return reservation;
     }
 
     /**

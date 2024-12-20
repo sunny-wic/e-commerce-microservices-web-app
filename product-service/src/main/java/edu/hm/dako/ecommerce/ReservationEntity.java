@@ -13,9 +13,7 @@ public class ReservationEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @ElementCollection
-    @CollectionTable(name = "reservation_product_items",
-            joinColumns = @JoinColumn(name = "reservation_id"))
+    @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ReservationProductItems> reservationProductItems;
     private Reservation.ReservationsStatusEnum reservationStatus;
 

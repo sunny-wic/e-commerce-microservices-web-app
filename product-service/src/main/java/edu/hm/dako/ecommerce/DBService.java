@@ -1,6 +1,7 @@
 package edu.hm.dako.ecommerce;
 
 import edu.hm.dako.model.Product;
+import edu.hm.dako.model.Reservation;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -40,10 +41,8 @@ public class DBService {
         productEntity.setDescription(entity.getDescription());
         // In Datenbank persistieren
         productEntity.setAvailableStock(entity.getStock());
-        productEntity.setReservedStock(0);
         productEntity.setId(entity.getId());
         em.persist(productEntity);
-
         return productEntity;
     }
 
@@ -79,47 +78,6 @@ public class DBService {
         }
     }
 
-    private void createStock(final Integer stock, final Long id, final String name) {
-        for (int i = 0; i < stock; i++) {
-            // Stock Eintrag erstellen
-            Stock stockOfProduct = new Stock();
-            stockOfProduct.setProdID(id);
-            stockOfProduct.setName(name);
-            stockOfProduct.setReserved(false);
-            em.persist(stockOfProduct);
-        }
-    }
-
-    /**
-     * Generates a unique product ID as a Long.
-     *
-     * @return A random Long value between 0 and 999.
-     */
-    private Long generateUniqueProductId() {
-        // Zufällige Zahl zwischen 0 und 999 generieren
-        return (long) (Math.random() * 1000);
-    }
-
-    /**
-     * Checks if a given product ID already exists in the database.
-     *
-     * @param productId The product ID to check as a Long.
-     * @return True if the product ID exists in the database, false otherwise.
-     */
-    private boolean doesProductIdExist(Long productId) {
-        ProductEntity productEntity = em.find(ProductEntity.class, productId);
-        return productEntity != null;
-    }
-
-    /**
-     * Creates a new reservation and persists it in the database.
-     *
-     * @return The created ReservationEntity.
-     */
-    public void createReservation(ReservationEntity reservationEntity) {
-        em.persist(reservationEntity);
-    }
-
     /**
      * Retrieves a ProductEntity from the database based on its ID.
      *
@@ -128,15 +86,6 @@ public class DBService {
      */
     public ProductEntity getProductEntity(final Long id) {
         return em.find(ProductEntity.class, id);
-    }
-
-    /**
-     * Removes a ProductEntity from the database.
-     *
-     * @param entity The ProductEntity to be removed.
-     */
-    public void removeEntity(final ProductEntity entity) {
-        em.remove(entity);
     }
 
     /**
@@ -158,97 +107,15 @@ public class DBService {
     }
 
     /**
-     * Releases a reservation by updating the stock and removing reserved items.
-     *
-     * @param reservationID The ID of the reservation to be released.
-     */
-    public void releaseReservation(final Long reservationID) {
-
-        for (Stock stock : getAllStocksFromDB()) {
-
-            if (Objects.equals(stock.getReservedTo(), reservationID)) {
-                reduceStock(stock.getProdID());
-            }
-        }
-    }
-
-    /**
-     * Gets the items back from a reservation by adding them to the stock.
-     *
-     * @param reservationID The ID of the reservation.
-     */
-    public void getItemsBack(final Long reservationID) {
-
-        for (Stock stock : getAllStocksFromDB()) {
-
-            if (Objects.equals(stock.getReservedTo(), reservationID)) {
-                // Bestand aktualisieren
-                addStock(stock.getProdID());
-                stock.setReserved(false);
-                stock.setReservedTo(null);
-            }
-        }
-    }
-
-    /**
-     * Increases the stock of a product by one.
-     * @param id
-     */
-    private void addStock(final Long id) {
-        ProductEntity product = getProductEntity(Long.valueOf(id));
-        product.setAvailableStock(product.getAvailableStock() + 1);
-    }
-
-    /**
-     * Reduces the stock of a product by one.
-     * @param id The ID of the product as a String.
-     */
-    private void reduceStock(final Long id) {
-        // Reduziert den Bestand um eins.
-        ProductEntity product = getProductEntity(id);
-        product.setAvailableStock(product.getAvailableStock() - 1);
-    }
-
-    /**
-     * Retrieves the stock of a specific product from the database.
-     *
-     * @param productID The ID of the product.
-     * @return The list of stock items for the specified product.
-     */
-    public List<Stock> getStockOfProduct(final Long productID) {
-
-        List<Stock> allStocksFromDB = getAllStocksFromDB();
-        for (int i = allStocksFromDB.size() - 1; i >= 0; i--) {
-
-            if (!Objects.equals(allStocksFromDB.get(i).getProdID(), productID)) {
-                allStocksFromDB.remove(i);
-            }
-        }
-        return allStocksFromDB;
-    }
-
-    /**
      * Checks if there is enough stock for Reservation.
      *
      * @param productID The ID of the product.
-     * @param amount    The quantity to check.
+     * @param quantity  The quantity to check.
      * @return True if there is enough stock
      */
-    public boolean stockIsAvailable(final Long productID, final int amount) {
-
-        List<Stock> stockOfProduct = getStockOfProduct(productID);
-        int availableStock = 0;
-
-        for (Stock stock : stockOfProduct) {
-
-            LOGGER.info(String.valueOf(stock.isReserved()));
-
-            if (!stock.isReserved()) {
-                availableStock++;
-            }
-            LOGGER.info(String.valueOf(availableStock));
-        }
-        return availableStock >= amount;
+    public boolean stockIsAvailable(final Long productID, final int quantity) {
+        ProductEntity product = em.find(ProductEntity.class, productID);
+        return product != null && product.getAvailableStock() >= quantity;
     }
 
     /**
@@ -257,13 +124,14 @@ public class DBService {
      * @param reservationID The ID of the reservation to be aborted.
      */
     public void abortReservation(final Long reservationID) {
-
-        List<Stock> allStocks = getAllStocksFromDB();
-        for (Stock stock : allStocks) {
-            // Stock Einträge verfügbar machen
-            if (Objects.equals(stock.getReservedTo(), reservationID)) {
-                stock.setReservedTo(null);
-                stock.setReserved(false);
+        List<ReservationProductItems> items = em.createQuery(
+                        "SELECT ri FROM ReservationProductItems ri WHERE ri.reservationId = :reservationId", ReservationProductItems.class)
+                .setParameter("reservationId", reservationID)
+                .getResultList();
+        for (ReservationProductItems item : items) {
+            ProductEntity productEntity = em.find(ProductEntity.class, item.getProductId());
+            if (productEntity != null) {
+                productEntity.setAvailableStock(productEntity.getAvailableStock() + item.getQuantity());
             }
         }
     }
@@ -273,25 +141,22 @@ public class DBService {
      *
      * @param reservationID The ID of the reservation.
      * @param productID     The ID of the product.
-     * @param amount        The quantity to reserve.
+     * @param quantity      The quantity to reserve.
      */
-    public void reserveProductsInDB(final Long reservationID, final Long productID, final int amount) {
+    @Transactional
+    public void reserveProductsInDB(final Long reservationID, final Long productID, final int quantity) {
+        ProductEntity productEntity = em.find(ProductEntity.class, productID);
+        if (productEntity != null) {
+            // Überprüfen, ob genug verfügbarer Lagerbestand vorhanden ist
+            if (productEntity.getAvailableStock() >= quantity) {
+                productEntity.setAvailableStock(productEntity.getAvailableStock() - quantity);  // Verringere availableStock
 
-        List<Stock> stockOfProduct = getStockOfProduct(productID);
-        if (stockIsAvailable(productID, amount)) {
-
-            int reserved = 0;
-            for (Stock stock : stockOfProduct) {
-                // Reservierung in Stock eintragen
-                if (!stock.isReserved() && reserved < amount) {
-                    stock.setReserved(true);
-                    stock.setReservedTo(reservationID);
-                    reserved++;
-                }
+                ReservationProductItems reservationProductItems = new ReservationProductItems();
+                reservationProductItems.setReservationId(reservationID);
+                reservationProductItems.setProductId(productID);
+                reservationProductItems.setQuantity(quantity);
+                em.persist(reservationProductItems);
             }
-        } else {
-            // Reservierungsitems verfügbar machen
-            abortReservation(reservationID);
         }
     }
 
@@ -312,16 +177,6 @@ public class DBService {
      */
     public List<ReservationEntity> getAllReservationsFromDB() {
         Query query = em.createQuery("select t from " + ReservationEntity.class.getName() + " t", ReservationEntity.class);
-        return query.getResultList();
-    }
-
-    /**
-     * Retrieves a list of all stock items from the database.
-     *
-     * @return The list of all stock items.
-     */
-    public List<Stock> getAllStocksFromDB() {
-        Query query = em.createQuery("select t from " + Stock.class.getName() + " t", Stock.class);
         return query.getResultList();
     }
 
@@ -355,25 +210,12 @@ public class DBService {
         return reservationEntity != null;
     }
 
-    public ProductEntity getProductEntityById(Long productId) {
-        ProductEntity productEntity = em.find(ProductEntity.class, productId);
-        if (productEntity == null) {
-            throw new IllegalArgumentException("Product with the ID " + productId + " was not found.");
-        }
-        return productEntity;
-    }
-
-    @Transactional
-    public void updateProductStock(ProductEntity productEntity, Integer quantity) {
-        ProductEntity product = em.find(ProductEntity.class, productEntity.getId());
-        if (product == null) {
-            throw new IllegalArgumentException("Product not found with ID: " + productEntity.getId());
-        }
-        product.setReservedStock(product.getReservedStock() + quantity);
-        product.setAvailableStock(product.getAvailableStock() - quantity);
-    }
-
     public void saveReservation(ReservationEntity reservationEntity) {
         em.persist(reservationEntity);
+    }
+
+    public ReservationEntity getReservationById(Long reservationId) {
+        // Die Reservierung anhand der ID aus der Datenbank abrufen
+        return em.find(ReservationEntity.class, reservationId);
     }
 }
