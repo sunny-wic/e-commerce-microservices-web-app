@@ -214,10 +214,10 @@ public class ProductService implements ProductServiceApi {
      *
      * @param id                       The ID of the reservation to be confirmed.
      * @param authorizationHeaderValue The authorization token in the request header.
-     * @return The updated reservation.
+     * @return The updated status of the reservation.
      */
     @Override
-    public Reservation confirmReservation(final Long id, final String authorizationHeaderValue) {
+    public ConfirmReservation201Response confirmReservation(final Long id, final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
             LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
             throw new WebApplicationException(unauthorized.getTitle(),
@@ -248,10 +248,9 @@ public class ProductService implements ProductServiceApi {
             throw new WebApplicationException(notFound.getTitle(),
                     Response.status(notFound.getStatus()).entity(notFound).build());
         } else {
-            Reservation reservation = new Reservation();
-            reservation.setId(updatedEntity.getId());
-            reservation.setReservationsStatus(updatedEntity.getReservationStatus());
-            return reservation;
+            ConfirmReservation201Response response = new ConfirmReservation201Response();
+            response.setReservationsStatus(ConfirmReservation201Response.ReservationsStatusEnum.CONFIRMED);
+            return response;
         }
     }
 
@@ -260,9 +259,10 @@ public class ProductService implements ProductServiceApi {
      *
      * @param id                       The ID of the reservation to be deleted.
      * @param authorizationHeaderValue The authorization token in the request header.
+     * @return The updated status of the reservation.
      */
     @Override
-    public void deleteReservation(final Long id, final String authorizationHeaderValue) {
+    public DeleteReservation201Response deleteReservation(final Long id, final String authorizationHeaderValue) {
         if (!validateToken(authorizationHeaderValue)) {
             LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
             throw new WebApplicationException(unauthorized.getTitle(),
@@ -276,17 +276,17 @@ public class ProductService implements ProductServiceApi {
         if (reservationEntity == null) {
             throw new WebApplicationException(notFound.getTitle(),
                     Response.status(notFound.getStatus()).entity(notFound).build());
-        } else if (reservationEntity.getReservationStatus() == Reservation.ReservationsStatusEnum.CONFIRMED) {
-            LOGGER.severe("Reservation is already CONFIRMED, request is not feasible!");
-            throw new WebApplicationException(badRequest.getTitle(),
-                    Response.status(badRequest.getStatus()).entity(badRequest).build());
         } else {
             dbService.abortReservation(id); // ReservationProductItems freigeben
             dbService.removeReservationWithID(id);
-        }
 
-        LOGGER.info("Successfully deleted reservation with ID: " + id);
-        LOGGER.info("Number of reservations after deletion: " + dbService.getAllReservationsFromDB().size());
+            LOGGER.info("Successfully deleted reservation with ID: " + id);
+            LOGGER.info("Number of reservations after deletion: " + dbService.getAllReservationsFromDB().size());
+
+            DeleteReservation201Response response = new DeleteReservation201Response();
+            response.setReservationsStatus(DeleteReservation201Response.ReservationsStatusEnum.CANCELED);
+            return response;
+        }
     }
 
     /**
