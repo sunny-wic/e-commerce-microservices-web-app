@@ -210,10 +210,23 @@ public class DBService {
         return reservationEntity != null;
     }
 
+    /**
+     * Saves the given reservation entity to the database.
+     * This method persists the provided {@link ReservationEntity} object, making it
+     * a part of the current transaction and storing it in the database.
+     *
+     * @param reservationEntity the reservation entity to be saved
+     */
     public void saveReservation(ReservationEntity reservationEntity) {
         em.persist(reservationEntity);
     }
 
+    /**
+     * Retrieves a reservation entity from the database based on the given reservation ID.
+     *
+     * @param reservationId the ID of the reservation to retrieve
+     * @return the {@link ReservationEntity} corresponding to the given ID, or {@code null} if no entity is found
+     */
     public ReservationEntity getReservationById(Long reservationId) {
         // Die Reservierung anhand der ID aus der Datenbank abrufen
         return em.find(ReservationEntity.class, reservationId);

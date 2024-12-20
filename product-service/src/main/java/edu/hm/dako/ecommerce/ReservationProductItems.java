@@ -2,6 +2,9 @@ package edu.hm.dako.ecommerce;
 
 import jakarta.persistence.*;
 
+/**
+ * Representing the reservation items.
+ */
 @Entity
 public class ReservationProductItems {
     @Id

@@ -106,23 +106,17 @@ public class ProductService implements ProductServiceApi {
      */
     @Override
     public ProductList getProducts(final String authorizationHeaderValue) {
-        try {
-            ProductList productList = new ProductList();
-            List<Product> products = new ArrayList<>();
+        ProductList productList = new ProductList();
+        List<Product> products = new ArrayList<>();
 
-            if (!dbService.getAllProductsFromDB().isEmpty()) {
-                for (ProductEntity dbProduct : dbService.getAllProductsFromDB()) {
-                    Product convertedProduct = convertToProduct(dbProduct);
-                    products.add(convertedProduct);
-                }
+        if (!dbService.getAllProductsFromDB().isEmpty()) {
+            for (ProductEntity dbProduct : dbService.getAllProductsFromDB()) {
+                Product convertedProduct = convertToProduct(dbProduct);
+                products.add(convertedProduct);
             }
-            productList.setProducts(products);
-            return productList;
-        } catch (Exception e) {
-            LOGGER.severe("Failed to process request: " + e.getMessage());
-            throw new WebApplicationException(badRequest.getTitle(),
-                    Response.status(badRequest.getStatus()).entity(badRequest).build());
         }
+        productList.setProducts(products);
+        return productList;
     }
 
     /**
@@ -171,42 +165,35 @@ public class ProductService implements ProductServiceApi {
                     Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
 
-        try {
-            ReservationEntity reservationEntity = new ReservationEntity();
-            reservationEntity.setId(reservation.getId());
-            dbService.saveReservation(reservationEntity);
-            Long reservID = reservationEntity.getId();
+        ReservationEntity reservationEntity = new ReservationEntity();
+        reservationEntity.setId(reservation.getId());
+        dbService.saveReservation(reservationEntity);
+        Long reservID = reservationEntity.getId();
 
-            for (ReservationItem reservationItem : reservation.getReservationItems()) {
-                Long prodID = reservationItem.getProductId();
-                int quantity = reservationItem.getQuantity();
-                LOGGER.info("Product ID: " + prodID);
-                LOGGER.info("Quantity: " + quantity);
-                LOGGER.info("Reservation ID = " + reservID);
+        for (ReservationItem reservationItem : reservation.getReservationItems()) {
+            Long prodID = reservationItem.getProductId();
+            int quantity = reservationItem.getQuantity();
+            LOGGER.info("Product ID: " + prodID);
+            LOGGER.info("Quantity: " + quantity);
+            LOGGER.info("Reservation ID = " + reservID);
 
-                if (!dbService.stockIsAvailable(prodID, quantity)) {
-                    dbService.abortReservation(reservID);
-                    dbService.removeReservationWithID(reservID);
-                    LOGGER.severe("Reservation failed. Aborting Reservation ID: " + reservID);
-                    reservation.setReservationsStatus(Reservation.ReservationsStatusEnum.CANCELED);
-                    return reservation;
-                } else {
-                    dbService.reserveProductsInDB(reservID, prodID, quantity);
-                    LOGGER.info("Start persisting reservation with the ID: " + reservID);
-                }
+            if (!dbService.stockIsAvailable(prodID, quantity)) {
+                dbService.abortReservation(reservID);
+                dbService.removeReservationWithID(reservID);
+                LOGGER.severe("Reservation failed. Aborting Reservation ID: " + reservID);
+                reservation.setReservationsStatus(Reservation.ReservationsStatusEnum.CANCELED);
+                return reservation;
+            } else {
+                dbService.reserveProductsInDB(reservID, prodID, quantity);
+                LOGGER.info("Start persisting reservation with the ID: " + reservID);
             }
-            reservation.setId(reservationEntity.getId());
-            reservationEntity.setReservationStatus(Reservation.ReservationsStatusEnum.RESERVED);
-            reservation.setReservationsStatus(reservationEntity.getReservationStatus());
-
-            LOGGER.info(String.valueOf(reservation.getId()));
-            return reservation;
-
-        } catch (Exception e) {
-            LOGGER.severe("Error during reservation request: " + e.getMessage());
-            throw new WebApplicationException(badRequest.getTitle(),
-                    Response.status(badRequest.getStatus()).entity(badRequest).build());
         }
+        reservation.setId(reservationEntity.getId());
+        reservationEntity.setReservationStatus(Reservation.ReservationsStatusEnum.RESERVED);
+        reservation.setReservationsStatus(reservationEntity.getReservationStatus());
+
+        LOGGER.info(String.valueOf(reservation.getId()));
+        return reservation;
     }
 
     /**

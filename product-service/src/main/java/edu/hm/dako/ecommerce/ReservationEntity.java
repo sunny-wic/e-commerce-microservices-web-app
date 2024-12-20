@@ -47,7 +47,7 @@ public class ReservationEntity {
         return reservationStatus;
     }
 
-    public void setReservationStatus (Reservation.ReservationsStatusEnum reservationStatus) {
+    public void setReservationStatus(Reservation.ReservationsStatusEnum reservationStatus) {
         this.reservationStatus = reservationStatus;
     }
 }
