@@ -11,27 +11,36 @@ import jakarta.persistence.*;
 public class CartItemEntity {
 
     @Id
-    private Long itemId;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    private String productId;
 
     private String name;
 
     private int amount;
 
+    private double price;
+
+    private String productType;
+
+    private String shortDescription;
+
     public CartItemEntity() {
     }
 
-    public CartItemEntity(final Long id, final String name, final int amount) {
-        this.itemId = id;
+    public CartItemEntity(final int id, final String name, final int amount) {
+        this.id = id;
         this.name = name;
         this.amount = amount;
     }
 
-    public Long getItemId() {
-        return itemId;
+    public int getId() {
+        return id;
     }
 
-    public void setItemId(Long id) {
-        this.itemId = id;
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getName() {
@@ -50,5 +59,38 @@ public class CartItemEntity {
         this.amount = amount;
     }
 
+    public double setPrice(double price) {
+        this.price = price;
+        return price;
+    }
+
+    public double getPrice() {
+        return price;
+    }
+
+    public String setProductId(String productId) {
+        this.productId = productId;
+        return productId;
+    }
+
+    public String getProductId() {
+        return productId;
+    }
+
+    public void setProductType(String productType) {
+        this.productType = productType;
+    }
+
+    public String getProductType() {
+        return productType;
+    }
+
+    public void setShortDescription(String shortDescription) {
+        this.shortDescription = shortDescription;
+    }
+
+    public String getShortDescription() {
+        return shortDescription;
+    }
 }
 

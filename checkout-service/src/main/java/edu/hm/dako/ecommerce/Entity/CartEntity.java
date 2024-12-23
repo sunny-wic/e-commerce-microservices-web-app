@@ -20,7 +20,7 @@ public class CartEntity {
 
     private String reservationId;
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<CartItemEntity> cartItems;
 
     public Long getId() {

@@ -15,7 +15,7 @@ paths:
       tags:
         - Checkout Service
       description: Takes cart from user
-      operationId: reserveCart
+      operationId: checkoutCarts
       requestBody:
         required: true
         content:
@@ -23,6 +23,12 @@ paths:
             schema:
               $ref: '#/components/schemas/Cart'
       responses:
+        '200' :
+          description: Reservation succesfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
         '204':
           description: Reservation successfully
         '400':
@@ -57,9 +63,15 @@ components:
         cart_id:
           type: string
           description: Id for Shopping Cart
+        user_id:
+          type: string
+          description: id from User
         reservation_id:
           type: string
           description: Id for Reservation
+        user_email:
+          type: string
+          description: Email from user
         cart_items:
           type: array
           description: List of items
@@ -69,7 +81,10 @@ components:
     CartItem:
       type: object
       properties:
-        item_id:
+        id:
+          type: integer
+          format: int32
+        product_id:
           type: string
           description: Id of the product
         amount:
@@ -78,6 +93,16 @@ components:
           description: Amount of items for reservation
         name:
           type: string
+        price:
+          type: number
+          format: double
+          description: Price of the product
+        product_type:
+          type: string
+          description: a short description of the product
+        short_description:
+          type: string
+          description: A detailed description of the product
 
 security:
   - BearerAuth: [ ]

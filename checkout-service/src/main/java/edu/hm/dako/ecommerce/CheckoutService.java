@@ -1,25 +1,16 @@
 package edu.hm.dako.ecommerce;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import edu.hm.dako.ApiException;
 import edu.hm.dako.CheckoutServiceApi;
 import edu.hm.dako.ecommerce.Entity.CartEntity;
-import edu.hm.dako.ecommerce.Entity.CartItemEntity;
-import edu.hm.dako.ecommerce.MockClasses.MockProductService;
-import edu.hm.dako.ecommerce.MockClasses.MockReservationResponse;
-import edu.hm.dako.ecommerce.MockClasses.MockReservationStatus;
 import edu.hm.dako.model.Cart;
+import edu.hm.dako.model.Problem;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
-import org.jose4j.jwt.JwtClaims;
-import org.jose4j.jwt.consumer.InvalidJwtException;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-import java.util.List;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
 /**
  * This class implements the REST endpoints described in the
@@ -37,181 +28,196 @@ public class CheckoutService implements CheckoutServiceApi {
     @Inject
     private DBService dbService;
 
-    private boolean validateToken(final String authorizationHeaderValue) {
-        // ApiClient apiClient = new ApiClient();
-        //  apiClient.setBasePath("http://localhost:8081");
-        // AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+    @Inject
+    private Converter converter;
 
-        LOGGER.info("Need to validate token " + authorizationHeaderValue);
-        // extract token fromauthorizationHeaderValue
-        //authenticationServiceApi.validate(token); -- once possible
-        return true;
+    @Inject
+    private ReservationService reservationService;
+
+    @Inject
+    private TokenValidation tokenValidation;
+
+    /**
+     * Perform the checkout process for a given shopping cart.
+     *
+     * @param cart                     The shopping cart to process.
+     * @param authorizationHeaderValue The authorization token.
+     * @return The updated cart with a reservation ID.
+     */
+    @Override
+    public Cart checkoutCarts(Cart cart, String authorizationHeaderValue) {
+        // Validate the input cart
+        validateCart(cart);
+        LOGGER.info("1");
+        // Validate the authorization token and extract user ID
+        String userId = validateAndExtractUserId(authorizationHeaderValue);
+        LOGGER.info("2");
+        // Prepare and store the cart entity in the database
+        CartEntity savedCart = prepareAndStoreCart(cart, userId);
+        LOGGER.info("3");
+        // Process reservation for the cart
+        Cart cartWithReservationId = processReservation(savedCart, authorizationHeaderValue);
+        LOGGER.info("4");
+        // Send the cart with reservation to Kafka
+        sendCartToKafka(cartWithReservationId);
+
+        LOGGER.info("Checkout process completed successfully.");
+        return cartWithReservationId;
     }
 
-    @Override
-    public void reserveCart(final Cart cart, final String authorizationHeaderValue) {
-        // Eingabedaten validieren
-        try {
-            if (cart == null || cart.getCartItems() == null || cart.getCartItems().isEmpty()) {
-                throw new WebApplicationException(Response.status(Response.Status.BAD_REQUEST)
-                        .entity("Cart or CartItems cannot be null or empty").build());
-            }
-        } catch (WebApplicationException e) {
-            LOGGER.severe("Validation error: " + e.getMessage());
-            throw e;
+    /**
+     * Validates the input cart.
+     *
+     * @param cart The cart to validate.
+     * @throws WebApplicationException if the cart is null or invalid.
+     */
+    private void validateCart(Cart cart) {
+        if (cart == null || cart.getCartItems() == null || cart.getCartItems().isEmpty()) {
+            throw new WebApplicationException(
+                    Response.status(Response.Status.BAD_REQUEST)
+                            .entity(badRequestCartEmptyOrInvalid)
+                            .build()
+            );
         }
+    }
 
-        // Token validieren
-        String userId;
+    /**
+     * Validates the authorization token and extracts the user ID.
+     *
+     * @param authorizationHeaderValue The authorization token.
+     * @return The extracted user ID.
+     * @throws WebApplicationException if the token is invalid.
+     */
+    private String validateAndExtractUserId(String authorizationHeaderValue) {
+        if (authorizationHeaderValue == null || authorizationHeaderValue.isEmpty()) {
+            throw new WebApplicationException(
+                    Response.status(Response.Status.UNAUTHORIZED)
+                            .entity(unauthorizedAccess)
+                            .build()
+            );
+        }
         try {
-            if (authorizationHeaderValue == null || authorizationHeaderValue.isEmpty()) {
-                throw new WebApplicationException(Response.status(Response.Status.UNAUTHORIZED)
-                        .entity("Authorization header is missing").build());
-            }
-            userId = extractEmailFromJwt(authorizationHeaderValue);
-        } catch (WebApplicationException e) {
-            LOGGER.severe("Token validation error: " + e.getMessage());
-            throw e;
+            return tokenValidation.extractEmailFromJwt(authorizationHeaderValue);
         } catch (Exception e) {
-            LOGGER.severe("Unexpected token validation error: " + e.getMessage());
-            throw new WebApplicationException(Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity("Unexpected error during token validation").build());
+            LOGGER.severe("Token validation failed: " + e.getMessage());
+            throw new WebApplicationException(
+                    Response.status(Response.Status.UNAUTHORIZED)
+                            .entity(unauthorized)
+                            .build()
+            );
         }
+    }
 
-        // CartEntity erstellen und speichern
-        CartEntity savedCart;
+    /**
+     * Prepares and stores the cart entity in the database.
+     *
+     * @param cart   The input cart.
+     * @param userId The user ID.
+     * @return The saved cart entity.
+     * @throws WebApplicationException if there is a database error.
+     */
+    private CartEntity prepareAndStoreCart(Cart cart, String userId) {
         try {
-            CartEntity cartEntity = convertToCartEntity(cart, userId);
-            savedCart = dbService.createCart(cartEntity, userId);
+            CartEntity cartEntity = converter.mapToCartEntity(cart, userId);
+            return dbService.createCart(cartEntity, userId);
         } catch (Exception e) {
             LOGGER.severe("Database error during cart creation: " + e.getMessage());
-            throw new WebApplicationException(Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity("Failed to create cart in the database").build());
+            throw new WebApplicationException(
+                    Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                            .entity(unexpectedError)
+                            .build()
+            );
         }
+    }
 
-        // Reservierung durchführen
-        MockReservationResponse reservationResponse;
+    /**
+     * Processes the reservation for the cart.
+     *
+     * @param cartEntity               The cart entity to process.
+     * @param authorizationHeaderValue The authorization token.
+     * @return The updated cart with a reservation ID.
+     * @throws WebApplicationException if there is an API error.
+     */
+    private Cart processReservation(CartEntity cartEntity, String authorizationHeaderValue) {
         try {
-            MockProductService mockProductService = new MockProductService();
-            reservationResponse = mockProductService.reserveCart(savedCart);
-            if (reservationResponse.getStatus() != MockReservationStatus.SUCCESS) {
-                throw new WebApplicationException(Response.status(Response.Status.BAD_REQUEST)
-                        .entity("Reservation failed").build());
-            }
-        } catch (WebApplicationException e) {
-            LOGGER.severe("Reservation error: " + e.getMessage());
-            throw e;
-        } catch (Exception e) {
-            LOGGER.severe("Unexpected reservation error: " + e.getMessage());
-            throw new WebApplicationException(Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity("Unexpected error during reservation").build());
+            return reservationService.convertCartToReservation(
+                    converter.mapToCartModel(cartEntity),
+                    cartEntity.getUserid(),
+                    authorizationHeaderValue
+            );
+        } catch (ApiException e) {
+            LOGGER.severe("Reservation API error: " + e.getMessage());
+            throw new WebApplicationException(
+                    Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                            .entity(unexpectedError)
+                            .build()
+            );
         }
+    }
 
-        // Reservierungs-ID speichern
+    /**
+     * Sends the cart to Kafka.
+     *
+     * @param cart The cart to send.
+     * @throws WebApplicationException if there is a JSON processing error.
+     */
+    private void sendCartToKafka(Cart cart) {
         try {
-            savedCart.setReservationId(reservationResponse.getReservationId());
-            dbService.updateCart(savedCart);
-        } catch (Exception e) {
-            LOGGER.severe("Database error during reservation update: " + e.getMessage());
-            throw new WebApplicationException(Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity("Failed to update cart with reservation ID").build());
-        }
-
-        // Kafka-Nachricht senden
-        try {
-            kafkaService.publishCloudEvent(savedCart.getReservationId().toString());
+            kafkaService.publishCloudEvent(cart);
         } catch (JsonProcessingException e) {
-            LOGGER.severe("Kafka message error: " + e.getMessage());
-            throw new WebApplicationException(Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity("Failed to send Kafka message").build());
+            LOGGER.severe("Error while sending message to Kafka: " + e.getMessage());
+            throw new WebApplicationException(
+                    Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                            .entity(unexpectedError)
+                            .build()
+            );
         }
     }
 
     /**
-     * Parses a JWT token from the provided Authorization header value and extracts its claims.
+     * Generates a Problem object for error handling.
      *
-     * @param authorizationHeaderValue the value of the Authorization header containing the JWT token,
-     *                                 typically in the format "Bearer <token>".
-     * @return a @link JwtClaims object containing the parsed claims from the JWT token.
-     * @throws InvalidJwtException if the token cannot be parsed or is invalid.
-     *                             <p>
-     *                             This method performs the following steps:
-     *                             1. Extracts the JWT token from the Authorization header using the @code extractTokenFromAuthorizationHeaderValue method.
-     *                             2. Decodes the payload (second part of the JWT token) from Base64 URL format to a JSON string.
-     *                             3. Parses the JSON string into a @link JwtClaims object.
+     * @param title      The title of the problem.
+     * @param statusCode The HTTP status code.
+     * @param details    Additional details about the problem.
+     * @param instance   The instance URI of the problem.
+     * @return A Problem object.
      */
-    public JwtClaims parseJwtToken(String authorizationHeaderValue) throws InvalidJwtException {
-        String extractedToken = extractTokenFromAuthorizationHeaderValue(authorizationHeaderValue);
-        String tokenInfo = new String(Base64.getUrlDecoder().decode(extractedToken.split("\\.")[1]),
-                StandardCharsets.UTF_8);
-        return JwtClaims.parse(tokenInfo);
+    public Problem generateNewProblem(String title, Integer statusCode, String details, String instance) {
+        Problem problem = new Problem();
+        problem.setTitle(title);
+        problem.setStatus(statusCode);
+        problem.setDetail(details);
+        problem.setInstance(instance);
+        return problem;
     }
 
-    /**
-     * Extracts the JWT token from the provided Authorization header value.
-     *
-     * @param authorizationHeaderValue the value of the Authorization header,
-     *                                 typically in the format "Bearer <token>
-     * @return the extracted token as a @link String
-     * @throws WebApplicationException if the Authorization header is null or empty,
-     *                                 with a 401 Unauthorized status.
-     *                                 This method checks if the Authorization header starts with the prefix "Bearer".
-     *                                 If present, the prefix is removed to extract the token. If no prefix is found,
-     *                                 the entire value is returned as the token.
-     */
-    public String extractTokenFromAuthorizationHeaderValue(String authorizationHeaderValue) {
-        if (authorizationHeaderValue == null || authorizationHeaderValue.isEmpty()) {
-            throw new WebApplicationException(Response.status(Response.Status.UNAUTHORIZED)
-                    .entity("Authorization header is missing or empty").build());
-        }
-        String extractedToken = authorizationHeaderValue;
-        if (authorizationHeaderValue.startsWith("Bearer")) {
-            extractedToken = authorizationHeaderValue.substring("Bearer ".length());
-        }
-        return extractedToken;
-    }
+    // Problem objects for different error scenarios
+    private final Problem badRequestCartEmptyOrInvalid = generateNewProblem(
+            "Product is not available",
+            Response.Status.BAD_REQUEST.getStatusCode(),
+            "The cart is empty or contains invalid items.",
+            "http://localhost:8083/"
+    );
 
-    /**
-     * Extracts the email address from a JWT token provided in the Authorization header.
-     *
-     * @param authorizationHeaderValue the value of the Authorization header containing the JWT token,
-     *                                 typically in the format "Bearer <token>".
-     * @return the extracted email address as a @link String.
-     * @throws WebApplicationException if the JWT token is invalid or cannot be parsed,
-     *                                 with a 401 Unauthorized status.
-     *                                 <p>
-     *                                 This method performs the following steps:
-     *                                 1. Parses the JWT token using the {@code parseJwtToken} method.
-     *                                 2. Extracts the "upn" claim, which contains the email address, from the parsed claims.
-     */
-    public String extractEmailFromJwt(String authorizationHeaderValue) {
-        // JWT parsen
-        JwtClaims claims;
-        try {
-            claims = parseJwtToken(authorizationHeaderValue);
-        } catch (InvalidJwtException e) {
-            throw new WebApplicationException(e, Response.status(401).build());
-        }
+    private final Problem unauthorizedAccess = generateNewProblem(
+            "Unauthorized access",
+            Response.Status.UNAUTHORIZED.getStatusCode(),
+            "Authorization header is missing or invalid.",
+            "http://localhost:8083/"
+    );
 
-        // E-Mail-Adresse aus den Claims extrahieren
-        return (String) claims.getClaimValue("upn");
-    }
+    private final Problem unexpectedError = generateNewProblem(
+            "Unexpected error",
+            Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
+            "An unexpected error occurred during cart reservation.",
+            "http://localhost:8083/"
+    );
 
-    private CartEntity convertToCartEntity(Cart cart, String userId) {
-        CartEntity cartEntity = new CartEntity();
-        cartEntity.setUserid(userId); // Setze die User-ID direkt aus dem Parameter
-
-        // Konvertiere CartItems zu CartItemEntities
-        List<CartItemEntity> cartItemEntities = cart.getCartItems().stream().map(cartItem -> {
-            CartItemEntity cartItemEntity = new CartItemEntity();
-            cartItemEntity.setItemId(cartItemEntity.getItemId());
-            cartItemEntity.setName(cartItem.getName()); // Setze den Namen, falls vorhanden
-            cartItemEntity.setAmount(cartItem.getAmount());
-            return cartItemEntity;
-        }).collect(Collectors.toList());
-
-        // Füge die Liste der CartItems zur CartEntity hinzu
-        cartEntity.setCartItems(cartItemEntities);
-        return cartEntity;
-    }
+    private final Problem unauthorized = generateNewProblem(
+            "No valid token",
+            Response.Status.UNAUTHORIZED.getStatusCode(),
+            "Provided token is not valid",
+            "http://localhost:8084/"
+    );
 }

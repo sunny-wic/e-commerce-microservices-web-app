@@ -2,6 +2,7 @@ package edu.hm.dako.ecommerce;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.hm.dako.ecommerce.Entity.CartEntity;
 import edu.hm.dako.model.Cart;
 import io.smallrye.reactive.messaging.ce.OutgoingCloudEventMetadata;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -34,15 +35,15 @@ public class KafkaService {
     /**
      * This method publishes a cloud event containing the provided data to the orders event channel.
      *
-     * @param cartReservationId The data that should be published to the orders channel
+     * @param cart The data that should be published to the orders channel
      */
-    public void publishCloudEvent(final String cartReservationId) throws JsonProcessingException {
+    public void publishCloudEvent(final Cart cart) throws JsonProcessingException {
         OutgoingCloudEventMetadata<Object> cloudEventMetadata = OutgoingCloudEventMetadata.builder()
                 .withType("orders")
                 .withSource(URI.create("http://localhost:8083"))
                 .withSubject("order-message").build();
 
-        String jsonDataForTransmission = objectMapper.writeValueAsString(cartReservationId);
+        String jsonDataForTransmission = objectMapper.writeValueAsString(cart);
         emitter.send(Message.of(jsonDataForTransmission).addMetadata(cloudEventMetadata));
     }
 }
