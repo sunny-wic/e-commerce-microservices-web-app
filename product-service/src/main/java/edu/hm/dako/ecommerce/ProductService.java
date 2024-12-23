@@ -38,7 +38,7 @@ public class ProductService implements ProductServiceApi {
      * Problem object for forbidden access.
      */
     private final Problem forbidden = generateNewProblem(
-            "Access Forbidden: Insufficient Permissions",
+            "Access Forbidden: User is not authorized",
             Response.Status.FORBIDDEN.getStatusCode(),
             "Lacking the necessary permissions to operate",
             "http://localhost:8082/"
@@ -51,15 +51,6 @@ public class ProductService implements ProductServiceApi {
             "Reservation is not found",
             Response.Status.NOT_FOUND.getStatusCode(),
             "Resource could not be found",
-            "http://localhost:8082/"
-    );
-    /**
-     * Problem object for bad request error.
-     */
-    private final Problem badRequest = generateNewProblem(
-            "Invalid Request",
-            Response.Status.BAD_REQUEST.getStatusCode(),
-            "The request could not be processed due to invalid input or conflict",
             "http://localhost:8082/"
     );
 
@@ -165,8 +156,12 @@ public class ProductService implements ProductServiceApi {
                     Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
 
+        String userId = extractEmailFromJwt(authorizationHeaderValue);
+        LOGGER.info("UserId " + userId + " extracted from token");
+
         ReservationEntity reservationEntity = new ReservationEntity();
         reservationEntity.setId(reservation.getId());
+        reservationEntity.setUserId(userId);
         dbService.saveReservation(reservationEntity);
         Long reservID = reservationEntity.getId();
 
@@ -210,31 +205,30 @@ public class ProductService implements ProductServiceApi {
             throw new WebApplicationException(unauthorized.getTitle(),
                     Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
-
+        // Aktion löst eine IndexOutOfBoundsException aus
+        // String userId = extractEmailFromJwt(authorizationHeaderValue);
+        // LOGGER.info("UserId " + userId + " extracted from token");
         LOGGER.info("Find ReservationID " + id + " in the database");
-        ReservationEntity updatedEntity = null;
 
-        for (ReservationEntity entity : dbService.getAllReservationsFromDB()) {
+        ReservationEntity reservationEntity = dbService.getReservationById(id);
 
-            if (Objects.equals(entity.getId(), id)) {
-
-                if (entity.getReservationStatus() == Reservation.ReservationsStatusEnum.CONFIRMED) {
-                    LOGGER.severe("Reservation is already CONFIRMED, ");
-                    throw new WebApplicationException(conflictProblem.getTitle(),
-                            Response.status(conflictProblem.getStatus()).entity(conflictProblem).build());
-                }
-
-                updatedEntity = entity;
-                updatedEntity.setReservationStatus(Reservation.ReservationsStatusEnum.CONFIRMED);
-                LOGGER.info("New status of Reservation: " + updatedEntity.getReservationStatus());
-                break;
-            }
-        }
-
-        if (updatedEntity == null) {
+        if (reservationEntity == null) {
             throw new WebApplicationException(notFound.getTitle(),
                     Response.status(notFound.getStatus()).entity(notFound).build());
+        }
+
+//        if (!Objects.equals(reservationEntity.getUserId(), userId)) {
+//            throw new WebApplicationException(forbidden.getTitle(),
+//                    Response.status(forbidden.getStatus()).entity(forbidden).build());
+//        }
+
+        if (reservationEntity.getReservationStatus() == Reservation.ReservationsStatusEnum.CONFIRMED) {
+            LOGGER.severe("Reservation is already CONFIRMED, ");
+            throw new WebApplicationException(conflictProblem.getTitle(),
+                    Response.status(conflictProblem.getStatus()).entity(conflictProblem).build());
         } else {
+            reservationEntity.setReservationStatus(Reservation.ReservationsStatusEnum.CONFIRMED);
+            LOGGER.info("New status of Reservation: " + reservationEntity.getReservationStatus());
             ConfirmReservation201Response response = new ConfirmReservation201Response();
             response.setReservationsStatus(ConfirmReservation201Response.ReservationsStatusEnum.CONFIRMED);
             return response;
@@ -256,6 +250,8 @@ public class ProductService implements ProductServiceApi {
                     Response.status(unauthorized.getStatus()).entity(unauthorized).build());
         }
 
+        String userId = extractEmailFromJwt(authorizationHeaderValue);
+        LOGGER.info("UserId " + userId + " extracted from token");
         LOGGER.info("Number of reservations before deletion: " + dbService.getAllReservationsFromDB().size());
 
         ReservationEntity reservationEntity = dbService.getReservationById(id);
@@ -263,6 +259,11 @@ public class ProductService implements ProductServiceApi {
         if (reservationEntity == null) {
             throw new WebApplicationException(notFound.getTitle(),
                     Response.status(notFound.getStatus()).entity(notFound).build());
+        }
+
+        if (!Objects.equals(reservationEntity.getUserId(), userId)) {
+            throw new WebApplicationException(forbidden.getTitle(),
+                    Response.status(forbidden.getStatus()).entity(forbidden).build());
         } else {
             dbService.abortReservation(id); // ReservationProductItems freigeben
             dbService.removeReservationWithID(id);
@@ -377,5 +378,22 @@ public class ProductService implements ProductServiceApi {
             extractedToken = authorizationHeaderValue.substring("Bearer ".length());
         }
         return extractedToken;
+    }
+
+    /**
+     * Extracts the email (UPN) from the JWT token.
+     *
+     * @param authorizationHeaderValue the authorization header value containing the token
+     * @return the extracted email
+     * @throws WebApplicationException if the token is invalid
+     */
+    public String extractEmailFromJwt(String authorizationHeaderValue) {
+        JwtClaims claims;
+        try {
+            claims = parseJwtToken(authorizationHeaderValue);
+        } catch (InvalidJwtException e) {
+            throw new WebApplicationException(e, Response.status(401).build());
+        }
+        return (String) claims.getClaimValue("upn");
     }
 }

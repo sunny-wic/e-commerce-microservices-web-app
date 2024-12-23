@@ -16,6 +16,7 @@ public class ReservationEntity {
     @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ReservationProductItems> reservationProductItems;
     private Reservation.ReservationsStatusEnum reservationStatus;
+    private String userId;
 
     /**
      * Gets the ID of the reservation.
@@ -49,5 +50,23 @@ public class ReservationEntity {
 
     public void setReservationStatus(Reservation.ReservationsStatusEnum reservationStatus) {
         this.reservationStatus = reservationStatus;
+    }
+
+    /**
+     * Gets the user ID.
+     *
+     * @return the unique identifier of the user placing the order.
+     */
+    public String getUserId() {
+        return userId;
+    }
+
+    /**
+     * Sets the user ID.
+     *
+     * @param userId the unique identifier of the user placing the order.
+     */
+    public void setUserId(final String userId) {
+        this.userId = userId;
     }
 }
