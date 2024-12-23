@@ -130,11 +130,4 @@ public class ProductEntity {
         this.availableStock = availableStock;
     }
 
-    public Integer getReservedStock() {
-        return reservedStock;
-    }
-
-    public void setReservedStock(final Integer reservedStock) {
-        this.reservedStock = reservedStock;
-    }
 }

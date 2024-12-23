@@ -36,10 +36,19 @@ public class ReservationEntity {
         this.id = id;
     }
 
+    /**
+     * List of reservation items.
+     *
+     * @return reservationProductItems with product id and specified quantity.
+     */
     public List<ReservationProductItems> getReservationProductItems() {
         return reservationProductItems;
     }
 
+    /**
+     * Sets a list of reservation items.
+     * @param reservationProductItems
+     */
     public void setReservationProductItems(List<ReservationProductItems> reservationProductItems) {
         this.reservationProductItems = reservationProductItems;
     }
