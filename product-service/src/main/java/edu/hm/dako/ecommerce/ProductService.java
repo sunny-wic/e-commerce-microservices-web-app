@@ -1,6 +1,9 @@
 package edu.hm.dako.ecommerce;
 
+import edu.hm.dako.ApiClient;
+import edu.hm.dako.ApiException;
 import edu.hm.dako.ProductServiceApi;
+import edu.hm.dako.authentication.AuthenticationServiceApi;
 import edu.hm.dako.model.*;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -119,11 +122,7 @@ public class ProductService implements ProductServiceApi {
     @Override
     public Product addProduct(final Product product, final String authorizationHeaderValue) {
         try {
-            if (!validateToken(authorizationHeaderValue)) {
-                LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
-                throw new WebApplicationException(unauthorized.getTitle(),
-                        Response.status(unauthorized.getStatus()).entity(unauthorized).build());
-            }
+            validateToken(authorizationHeaderValue);
 
             LOGGER.info("Authorizing user by role.");
             LOGGER.info("User role: " + extractRoleFromJwt(authorizationHeaderValue));
@@ -150,13 +149,9 @@ public class ProductService implements ProductServiceApi {
      */
     @Override
     public Reservation reserveProduct(final Reservation reservation, final String authorizationHeaderValue) {
-        if (!validateToken(authorizationHeaderValue)) {
-            LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
-            throw new WebApplicationException(unauthorized.getTitle(),
-                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
-        }
 
-        String userId = extractEmailFromJwt(authorizationHeaderValue);
+        validateToken(authorizationHeaderValue);
+        String userId = validateAndExtractUserId(authorizationHeaderValue);
         LOGGER.info("UserId " + userId + " extracted from token");
 
         ReservationEntity reservationEntity = new ReservationEntity();
@@ -173,7 +168,7 @@ public class ProductService implements ProductServiceApi {
             LOGGER.info("Reservation ID = " + reservID);
 
             if (!dbService.stockIsAvailable(prodID, quantity)) {
-                dbService.abortReservation(reservID);
+                dbService.restoreStock(reservID);
                 dbService.removeReservationWithID(reservID);
                 LOGGER.severe("Reservation failed. Aborting Reservation ID: " + reservID);
                 reservation.setReservationsStatus(Reservation.ReservationsStatusEnum.CANCELED);
@@ -200,14 +195,10 @@ public class ProductService implements ProductServiceApi {
      */
     @Override
     public ConfirmReservation201Response confirmReservation(final Long id, final String authorizationHeaderValue) {
-        if (!validateToken(authorizationHeaderValue)) {
-            LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
-            throw new WebApplicationException(unauthorized.getTitle(),
-                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
-        }
-        // Aktion löst eine IndexOutOfBoundsException aus
-        // String userId = extractEmailFromJwt(authorizationHeaderValue);
-        // LOGGER.info("UserId " + userId + " extracted from token");
+
+        validateToken(authorizationHeaderValue);
+        String userId = validateAndExtractUserId(authorizationHeaderValue);
+        LOGGER.info("UserId " + userId + " extracted from token");
         LOGGER.info("Find ReservationID " + id + " in the database");
 
         ReservationEntity reservationEntity = dbService.getReservationById(id);
@@ -217,10 +208,10 @@ public class ProductService implements ProductServiceApi {
                     Response.status(notFound.getStatus()).entity(notFound).build());
         }
 
-//        if (!Objects.equals(reservationEntity.getUserId(), userId)) {
-//            throw new WebApplicationException(forbidden.getTitle(),
-//                    Response.status(forbidden.getStatus()).entity(forbidden).build());
-//        }
+        if (!Objects.equals(reservationEntity.getUserId(), userId)) {
+            throw new WebApplicationException(forbidden.getTitle(),
+                    Response.status(forbidden.getStatus()).entity(forbidden).build());
+        }
 
         if (reservationEntity.getReservationStatus() == Reservation.ReservationsStatusEnum.CONFIRMED) {
             LOGGER.severe("Reservation is already CONFIRMED, ");
@@ -244,13 +235,9 @@ public class ProductService implements ProductServiceApi {
      */
     @Override
     public DeleteReservation201Response deleteReservation(final Long id, final String authorizationHeaderValue) {
-        if (!validateToken(authorizationHeaderValue)) {
-            LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
-            throw new WebApplicationException(unauthorized.getTitle(),
-                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
-        }
 
-        String userId = extractEmailFromJwt(authorizationHeaderValue);
+        validateToken(authorizationHeaderValue);
+        String userId = validateAndExtractUserId(authorizationHeaderValue);
         LOGGER.info("UserId " + userId + " extracted from token");
         LOGGER.info("Number of reservations before deletion: " + dbService.getAllReservationsFromDB().size());
 
@@ -265,7 +252,7 @@ public class ProductService implements ProductServiceApi {
             throw new WebApplicationException(forbidden.getTitle(),
                     Response.status(forbidden.getStatus()).entity(forbidden).build());
         } else {
-            dbService.abortReservation(id); // ReservationProductItems freigeben
+            dbService.restoreStock(id); // ReservationProductItems freigeben
             dbService.removeReservationWithID(id);
 
             LOGGER.info("Successfully deleted reservation with ID: " + id);
@@ -311,25 +298,50 @@ public class ProductService implements ProductServiceApi {
      * Validates the JWT token in the request header.
      *
      * @param authorizationHeaderValue The authorization token in the request header.
-     * @return
      */
-    private boolean validateToken(final String authorizationHeaderValue) {
-//        ApiClient apiClient = new ApiClient();
-//        apiClient.setBasePath("http://localhost:8081");
-//        AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
-//
-//        LOGGER.info("Need to validate token " + authorizationHeaderValue);
-//        String token = extractTokenFromAuthorizationHeaderValue(authorizationHeaderValue);
-//        authenticationServiceApi.validate(token); -- once possible
-        return true;
+    private void validateToken(final String authorizationHeaderValue) {
+
+        LOGGER.info("Validate token " + authorizationHeaderValue);
+        ApiClient apiClient = new ApiClient();
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+        apiClient.setBasePath("http://localhost:8081");
+        AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+
+        try {
+            authenticationServiceApi.validateToken();
+        } catch (ApiException e) {
+            LOGGER.info("Token Validation failed" + e.getMessage());
+            throw new WebApplicationException(unauthorized.getTitle(),
+                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
+        }
+    }
+
+    /**
+     * Validates the authorization token and extracts the user ID.
+     *
+     * @param authorizationHeaderValue The authorization token.
+     * @return The extracted user ID.
+     * @throws WebApplicationException if the token is invalid.
+     */
+    private String validateAndExtractUserId(String authorizationHeaderValue) {
+        if (authorizationHeaderValue == null || authorizationHeaderValue.isEmpty()) {
+            LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
+            throw new WebApplicationException(unauthorized.getTitle(),
+                    Response.status(unauthorized.getStatus()).entity(unauthorized).build());
+        }
+        try {
+            return extractEmailFromJwt(authorizationHeaderValue);
+        } catch (Exception e) {
+            throw new WebApplicationException(forbidden.getTitle(),
+                    Response.status(forbidden.getStatus()).entity(forbidden).build());
+        }
     }
 
     /**
      * Extracts Role number for the Admin right in the operation addProducts.
      *
-     * @param authorizationHeaderValue
+     * @param authorizationHeaderValue The authorization token.
      * @return role of User
-     * @throws InvalidJwtException
      */
     public int extractRoleFromJwt(final String authorizationHeaderValue) throws
             InvalidJwtException {

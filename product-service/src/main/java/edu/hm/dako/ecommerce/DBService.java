@@ -1,7 +1,6 @@
 package edu.hm.dako.ecommerce;
 
 import edu.hm.dako.model.Product;
-import edu.hm.dako.model.Reservation;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -9,10 +8,6 @@ import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
 
 import java.util.List;
-import java.util.Objects;
-import java.util.logging.Logger;
-
-import static edu.hm.dako.ecommerce.ProductService.LOGGER;
 
 /**
  * Service class for interacting with the database to manage products, reservations and stocks.
@@ -31,15 +26,15 @@ public class DBService {
      * @return The created ProductEntity.
      */
     public ProductEntity createEntity(final Product entity) {
-        // Eingaben validieren
+
         validateProductInput(entity);
-        // Neue Entität erstellen
+
         ProductEntity productEntity = new ProductEntity();
         productEntity.setName(entity.getName());
         productEntity.setPrice(entity.getPrice());
         productEntity.setShortDescription(entity.getShortDescription());
         productEntity.setDescription(entity.getDescription());
-        // In Datenbank persistieren
+
         productEntity.setAvailableStock(entity.getStock());
         productEntity.setId(entity.getId());
         em.persist(productEntity);
@@ -79,25 +74,6 @@ public class DBService {
     }
 
     /**
-     * Retrieves a ProductEntity from the database based on its ID.
-     *
-     * @param id The ID of the product.
-     * @return The ProductEntity with the specified ID.
-     */
-    public ProductEntity getProductEntity(final Long id) {
-        return em.find(ProductEntity.class, id);
-    }
-
-    /**
-     * Removes a product with the specified ID from the database.
-     *
-     * @param id The ID of the product to be removed.
-     */
-    public void removeProductWithID(final Long id) {
-        em.remove(em.find(ProductEntity.class, id));
-    }
-
-    /**
      * Removes a reservation with the specified ID from the database.
      *
      * @param id The ID of the reservation to be removed.
@@ -119,11 +95,12 @@ public class DBService {
     }
 
     /**
-     * Aborts a reservation by removing the reserved status.
+     * Restores the stock of products associated with a given reservation.
      *
-     * @param reservationID The ID of the reservation to be aborted.
+     * @param reservationID The ID of the reservation whose product stock is to be restored.
+     * @throws IllegalArgumentException If the reservation ID is null or invalid.
      */
-    public void abortReservation(final Long reservationID) {
+    public void restoreStock(final Long reservationID) {
         List<ReservationProductItems> items = em.createQuery(
                         "SELECT ri FROM ReservationProductItems ri WHERE ri.reservationId = :reservationId", ReservationProductItems.class)
                 .setParameter("reservationId", reservationID)
@@ -178,36 +155,6 @@ public class DBService {
     public List<ReservationEntity> getAllReservationsFromDB() {
         Query query = em.createQuery("select t from " + ReservationEntity.class.getName() + " t", ReservationEntity.class);
         return query.getResultList();
-    }
-
-    public Long createReservationId() {
-        Long uniqueId;
-        do {
-            uniqueId = generateUniqueReservationId();
-        } while (doesReservationIdExist(uniqueId));
-        return uniqueId;
-    }
-
-    /**
-     * Generates a unique reservation ID as a Long.
-     *
-     * @return A random four-digit Long value between 1000 and 9999.
-     */
-    private Long generateUniqueReservationId() {
-        // Generate a random number between 1000 and 9999
-        return 1000L + (long) (Math.random() * 9000);
-    }
-
-    /**
-     * Checks if a given reservation ID already exists in the database.
-     *
-     * @param reservationId The reservation ID to check as a Long.
-     * @return True if the reservation ID exists in the database, false otherwise.
-     */
-    private boolean doesReservationIdExist(Long reservationId) {
-        // Convert Long to String and check if it exists in the database
-        ReservationEntity reservationEntity = em.find(ReservationEntity.class, reservationId);
-        return reservationEntity != null;
     }
 
     /**
