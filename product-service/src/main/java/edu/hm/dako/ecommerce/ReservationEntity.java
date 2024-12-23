@@ -1,27 +1,28 @@
 package edu.hm.dako.ecommerce;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.SequenceGenerator;
+import edu.hm.dako.model.Reservation;
+import jakarta.persistence.*;
+
+import java.util.List;
 
 /**
  * Representing a reservation in the database.
  */
 @Entity
 public class ReservationEntity {
-
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String status;
+    @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ReservationProductItems> reservationProductItems;
+    private Reservation.ReservationsStatusEnum reservationStatus;
+    private String userId;
 
     /**
      * Gets the ID of the reservation.
      *
      * @return The ID of the reservation.
      */
-    @Id
-    @SequenceGenerator(name = "reservSeq", sequenceName = "reserv_id_seq", allocationSize = 1, initialValue = 1)
-    @GeneratedValue(generator = "reservSeq")
     public Long getId() {
         return id;
     }
@@ -35,21 +36,37 @@ public class ReservationEntity {
         this.id = id;
     }
 
-    /**
-     * Gets the status of the reservation.
-     *
-     * @return The status of the reservation.
-     */
-    public String getStatus() {
-        return status;
+    public List<ReservationProductItems> getReservationProductItems() {
+        return reservationProductItems;
+    }
+
+    public void setReservationProductItems(List<ReservationProductItems> reservationProductItems) {
+        this.reservationProductItems = reservationProductItems;
+    }
+
+    public Reservation.ReservationsStatusEnum getReservationStatus() {
+        return reservationStatus;
+    }
+
+    public void setReservationStatus(Reservation.ReservationsStatusEnum reservationStatus) {
+        this.reservationStatus = reservationStatus;
     }
 
     /**
-     * Sets the status of the reservation.
+     * Gets the user ID.
      *
-     * @param status The status to be set.
+     * @return the unique identifier of the user placing the order.
      */
-    public void setStatus(final String status) {
-        this.status = status;
+    public String getUserId() {
+        return userId;
+    }
+
+    /**
+     * Sets the user ID.
+     *
+     * @param userId the unique identifier of the user placing the order.
+     */
+    public void setUserId(final String userId) {
+        this.userId = userId;
     }
 }
