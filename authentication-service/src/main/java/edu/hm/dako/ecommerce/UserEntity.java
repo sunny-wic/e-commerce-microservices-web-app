@@ -17,9 +17,9 @@ public class UserEntity {
     private String password;
 
     // The user's role
-    // The value 0 is used for services
+    // The value 0 is used for admin users
     // The value 1 is used for normal users
-    // the value 2 is used for admin users
+    // the value 2 is used for services
     private int role;
 
     /**
