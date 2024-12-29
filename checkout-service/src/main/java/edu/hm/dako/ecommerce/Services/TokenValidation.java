@@ -1,4 +1,4 @@
-package edu.hm.dako.ecommerce;
+package edu.hm.dako.ecommerce.Services;
 
 import edu.hm.dako.ApiClient;
 import edu.hm.dako.ApiException;

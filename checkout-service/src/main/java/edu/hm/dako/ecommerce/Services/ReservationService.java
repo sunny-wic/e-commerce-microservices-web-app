@@ -1,7 +1,8 @@
-package edu.hm.dako.ecommerce;
+package edu.hm.dako.ecommerce.Services;
 
 import edu.hm.dako.ApiClient;
 import edu.hm.dako.ApiException;
+import edu.hm.dako.ecommerce.DBService;
 import edu.hm.dako.ecommerce.Entity.CartEntity;
 import edu.hm.dako.ecommerce.Entity.CartItemEntity;
 import edu.hm.dako.model.Cart;
@@ -35,8 +36,8 @@ public class ReservationService {
     /**
      * Konvertiert einen Warenkorb in eine Reservierung und aktualisiert den Warenkorb mit der Reservierungs-ID.
      *
-     * @param cart Der Warenkorb, der in eine Reservierung umgewandelt werden soll.
-     * @param userId Die Benutzer-ID, die den Warenkorb identifiziert.
+     * @param cart                     Der Warenkorb, der in eine Reservierung umgewandelt werden soll.
+     * @param userId                   Die Benutzer-ID, die den Warenkorb identifiziert.
      * @param authorizationHeaderValue Der Autorisierungstoken.
      * @return Der aktualisierte Warenkorb mit der Reservierungs-ID.
      * @throws ApiException Wenn es Probleme bei der API-Kommunikation oder der Datenbankinteraktion gibt.
@@ -76,7 +77,6 @@ public class ReservationService {
             throw new ApiException("Kein Warenkorb für die angegebene Benutzer-ID gefunden.");
         }
 
-        // Beispiel: Wähle die neueste CartEntity basierend auf der ID
         return cartEntities.stream()
                 .max(Comparator.comparing(CartEntity::getId))
                 .orElseThrow(() -> new ApiException("Keine gültige CartEntity gefunden."));
@@ -90,8 +90,7 @@ public class ReservationService {
      */
     private Reservation createReservationFromCartEntity(final CartEntity cartEntity) {
         Reservation reservation = new Reservation();
-        reservation.setStatus("reservation request");
-
+        reservation.setReservationsStatus(reservation.getReservationsStatus());
         cartEntity.getCartItems().forEach(item -> {
             ReservationItem reservationItem = createReservationItemFromCartItem(item);
             reservation.addReservationItemsItem(reservationItem);
@@ -109,7 +108,7 @@ public class ReservationService {
     private ReservationItem createReservationItemFromCartItem(final CartItemEntity cartItemEntity) {
         CartItem cartItem = converter.mapToCartItemModel(cartItemEntity);
         ReservationItem reservationItem = new ReservationItem();
-        reservationItem.setProductId(cartItem.getProductId());
+        reservationItem.setProductId(cartItemEntity.getProductId());
         reservationItem.setQuantity(cartItem.getAmount());
         return reservationItem;
     }
@@ -117,7 +116,7 @@ public class ReservationService {
     /**
      * Reserviert Produkte durch Kommunikation mit der ProductService API.
      *
-     * @param reservation Die Reservierung, die verarbeitet werden soll.
+     * @param reservation              Die Reservierung, die verarbeitet werden soll.
      * @param authorizationHeaderValue Der Autorisierungstoken für den API-Zugriff.
      * @return Das Ergebnis der Reservierung von der ProductService API.
      * @throws ApiException Wenn es Probleme bei der API-Kommunikation gibt.
@@ -144,12 +143,12 @@ public class ReservationService {
     /**
      * Aktualisiert den Warenkorb mit einer Reservierungs-ID aus dem Reservierungsergebnis.
      *
-     * @param cart Der Warenkorb, der aktualisiert werden soll.
+     * @param cart              Der Warenkorb, der aktualisiert werden soll.
      * @param reservationResult Das Reservierungsergebnis mit der Reservierungs-ID.
      */
     private void updateCartWithReservation(final Cart cart, final Reservation reservationResult) {
-        if (reservationResult != null) {
-            cart.setReservationId(reservationResult.getId());
+        if (reservationResult != null && reservationResult.getId() != null) {
+            cart.setReservationId(Integer.valueOf(String.valueOf(reservationResult.getId())));
         }
     }
 }

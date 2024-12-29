@@ -1,4 +1,4 @@
-package edu.hm.dako.ecommerce;
+package edu.hm.dako.ecommerce.Services;
 
 import edu.hm.dako.ecommerce.Entity.CartEntity;
 import edu.hm.dako.ecommerce.Entity.CartItemEntity;
@@ -8,6 +8,8 @@ import edu.hm.dako.model.CartItem;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import static io.quarkus.arc.impl.UncaughtExceptions.LOGGER;
 
 /**
  * Die Klasse {@code Converter} bietet Funktionen zur Konvertierung zwischen
@@ -50,7 +52,7 @@ public class Converter {
     public CartItemEntity mapToCartItemEntity(final CartItem cartItem) {
         CartItemEntity cartItemEntity = new CartItemEntity();
         cartItemEntity.setName(cartItem.getName()); // Setze den Produktnamen
-        cartItemEntity.setProductId(cartItem.getProductId());
+        cartItemEntity.setProductId(cartItemEntity.getProductId());
         cartItemEntity.setAmount(cartItem.getAmount()); // Setze die Anzahl
         return cartItemEntity;
     }
@@ -62,6 +64,10 @@ public class Converter {
      * @return Das konvertierte `Cart`-Objekt.
      */
     public Cart mapToCartModel(final CartEntity cartEntity) {
+        if (cartEntity == null) {
+            LOGGER.info("Cart entity is null");
+            throw new IllegalArgumentException("Cart entity is null");
+        }
         Cart cart = new Cart();
         cart.setCartItems(cartEntity.getCartItems().stream()
                 .map(this::mapToCartItemModel)
@@ -77,10 +83,10 @@ public class Converter {
      */
     public CartItem mapToCartItemModel(final CartItemEntity cartItemEntity) {
         CartItem cartItem = new CartItem();
-        cartItem.setId(cartItemEntity.getId()); // Setze die ID.
-        cartItem.setAmount(cartItemEntity.getAmount()); // Setze die Anzahl.
+        cartItem.setId(cartItemEntity.getId());
+        cartItem.setAmount(cartItemEntity.getAmount());
         cartItem.setName(cartItemEntity.getName());
-        cartItem.setProductId(cartItemEntity.getProductId());
+        cartItem.setProductId(Integer.valueOf(String.valueOf(cartItemEntity.getProductId())));
         return cartItem;
     }
 }

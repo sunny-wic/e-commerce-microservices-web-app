@@ -4,6 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import edu.hm.dako.ApiException;
 import edu.hm.dako.CheckoutServiceApi;
 import edu.hm.dako.ecommerce.Entity.CartEntity;
+import edu.hm.dako.ecommerce.Services.Converter;
+import edu.hm.dako.ecommerce.Services.KafkaService;
+import edu.hm.dako.ecommerce.Services.ReservationService;
+import edu.hm.dako.ecommerce.Services.TokenValidation;
 import edu.hm.dako.model.Cart;
 import edu.hm.dako.model.Problem;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -119,7 +123,8 @@ public class CheckoutService implements CheckoutServiceApi {
     private CartEntity prepareAndStoreCart(Cart cart, String userId) {
         try {
             CartEntity cartEntity = converter.mapToCartEntity(cart, userId);
-            return dbService.createCart(cartEntity, userId);
+            CartEntity savedCart = dbService.createCart(cartEntity, userId);
+            return savedCart;
         } catch (Exception e) {
             LOGGER.severe("Database error during cart creation: " + e.getMessage());
             throw new WebApplicationException(
@@ -140,6 +145,9 @@ public class CheckoutService implements CheckoutServiceApi {
      */
     private Cart processReservation(CartEntity cartEntity, String authorizationHeaderValue) {
         try {
+            LOGGER.info("Processing Reservation for UserId: " + cartEntity.getUserid());
+            LOGGER.info("Cart Items: " + (cartEntity.getCartItems() != null ? cartEntity.getCartItems().size() : null));
+
             return reservationService.convertCartToReservation(
                     converter.mapToCartModel(cartEntity),
                     cartEntity.getUserid(),

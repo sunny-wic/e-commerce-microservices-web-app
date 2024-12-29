@@ -18,7 +18,7 @@ public class CartEntity {
 
     private String userid;
 
-    private String reservationId;
+    private long reservationId;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<CartItemEntity> cartItems;
@@ -47,11 +47,11 @@ public class CartEntity {
         this.cartItems = cartItems;
     }
 
-    public String getReservationId() {
+    public Long getReservationId() {
         return reservationId;
     }
 
-    public void setReservationId(String reservationId) {
+    public void setReservationId(Long reservationId) {
         this.reservationId = reservationId;
     }
 

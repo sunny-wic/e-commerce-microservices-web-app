@@ -1,8 +1,7 @@
-package edu.hm.dako.ecommerce;
+package edu.hm.dako.ecommerce.Services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import edu.hm.dako.ecommerce.Entity.CartEntity;
 import edu.hm.dako.model.Cart;
 import io.smallrye.reactive.messaging.ce.OutgoingCloudEventMetadata;
 import jakarta.enterprise.context.ApplicationScoped;

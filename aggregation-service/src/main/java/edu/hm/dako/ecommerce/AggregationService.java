@@ -9,6 +9,9 @@ import edu.hm.dako.authentication.model.LoginInfo;
 import edu.hm.dako.authentication.model.LoginResultData;
 import edu.hm.dako.product.ProductServiceApi;
 import edu.hm.dako.product.model.ProductList;
+import edu.hm.dako.checkout.CheckoutServiceApi;
+import edu.hm.dako.checkout.model.Cart;
+import edu.hm.dako.checkout.model.CartItem;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -195,8 +198,35 @@ public class AggregationService {
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall cart Data " + cart);
         }
+
+        CheckoutServiceApi checkoutServiceApi = new CheckoutServiceApi(new ApiClient());
+        try {
+            checkoutServiceApi.checkoutCarts(convertCart(cart));
+        } catch (ApiException e) {
+            LOGGER.log(Level.SEVERE, "Could not unmarshall cart Data " + cart);
+            throw new WebApplicationException(Response.status(Response.Status.BAD_REQUEST).entity(e.getMessage()).build());
+        }
     }
 
+    private Cart convertCart(final Cart cart) {
+        Cart convertedCart = new Cart();
+        List<CartItem> convertedCartItems = new ArrayList<>();
+
+        for (CartItem cartItem : cart.getCartItems()) {
+            convertedCartItems.add(convertCartItem(cartItem));
+        }
+
+        convertedCart.setCartItems(convertedCartItems);
+        return convertedCart;
+    }
+
+    private CartItem convertCartItem(final CartItem cartItem) {
+        CartItem convertedItem = new CartItem();
+        convertedItem.setId(cartItem.getId());
+        convertedItem.setAmount(cartItem.getAmount());
+        convertedItem.setProductId(cartItem.getProductId());
+        return convertedItem;
+    }
 
     /**
      * Method for the frontend to register new users.
