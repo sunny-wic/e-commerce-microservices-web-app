@@ -38,7 +38,7 @@ public class KafkaMessageConsumer {
      * Populates the {@link OrderItemEntity} fields based on the given {@link CartItem}
      * and associates it with the specified {@link OrderEntity}.
      *
-     * @param cartItem  the {@link BasketItem} containing product details
+     * @param cartItem  the {@link CartItem} containing product details
      * @param orderEntity the {@link OrderEntity} to associate with the resulting {@link OrderItemEntity}
      * @return a populated {@link OrderItemEntity} associated with the given {@link OrderEntity}
      */
@@ -97,10 +97,10 @@ public class KafkaMessageConsumer {
     }
 
     /**
-     * Converts a {@link Basket} object to an {@link OrderEntity}.
+     * Converts a {@link Cart} object to an {@link OrderEntity}.
      * Maps the basket details and its items to their respective entity representations.
      *
-     * @param cartInfo the {@link Basket} object to be converted
+     * @param cartInfo the {@link Cart} object to be converted
      */
     public void convertCartToOrderEntity(final Cart cartInfo) {
         LOGGER.info("Converting Basket to OrderEntity for basketId: " + cartInfo.getCartId());

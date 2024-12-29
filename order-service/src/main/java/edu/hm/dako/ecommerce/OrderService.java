@@ -251,8 +251,7 @@ public class OrderService implements OrderServiceApi {
         apiClient.setBasePath("http://localhost:8082");
         apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
         ProductServiceApi productServiceApi = new ProductServiceApi(apiClient);
-        DeleteReservation201Response deleteReservation201Response = new DeleteReservation201Response();
-        deleteReservation201Response = productServiceApi.deleteReservation(reservationId);
+        DeleteReservation201Response deleteReservation201Response = productServiceApi.deleteReservation(reservationId);
         if (deleteReservation201Response.getReservationsStatus() != DeleteReservation201Response.ReservationsStatusEnum.CANCELED) {
             LOGGER.severe("Reservation not CANCELLED for ReservationId: " + reservationId);
             throw new WebApplicationException(Response.status(400).build());
