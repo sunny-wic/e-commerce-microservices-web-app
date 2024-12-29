@@ -12,7 +12,7 @@ public class OrderItemEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String productId;
+    private Long productId;
     private String productName;
     private String productType;
     private String shortDescription;
@@ -68,7 +68,7 @@ public class OrderItemEntity {
      *
      * @return the product ID.
      */
-    public String getProductId() {
+    public Long getProductId() {
         return productId;
     }
 
@@ -77,7 +77,7 @@ public class OrderItemEntity {
      *
      * @param productId the unique identifier of the product.
      */
-    public void setProductId(final String productId) {
+    public void setProductId(final Long productId) {
         this.productId = productId;
     }
 

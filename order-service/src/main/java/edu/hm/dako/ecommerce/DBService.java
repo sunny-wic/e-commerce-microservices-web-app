@@ -33,11 +33,11 @@ public class DBService {
     void init() {
         OrderEntity orderEntity = new OrderEntity();
         orderEntity.setUserId("info@tester.de");
-        orderEntity.setReservationId("01");
+        orderEntity.setReservationId(Long.valueOf("01"));
         orderEntity.setStatus("status");
         //orderItemEntity1
         OrderItemEntity orderItemEntity1 = new OrderItemEntity();
-        orderItemEntity1.setProductId("789");
+        orderItemEntity1.setProductId(Long.valueOf("789"));
         orderItemEntity1.setProductName("Nummer1");
         orderItemEntity1.setShortDescription("Description1");
         orderItemEntity1.setProductType("Type 2");
@@ -46,7 +46,7 @@ public class DBService {
 
         //orderItemEntity2
         OrderItemEntity orderItemEntity2 = new OrderItemEntity();
-        orderItemEntity2.setProductId("234");
+        orderItemEntity2.setProductId(Long.valueOf("234"));
         orderItemEntity2.setProductName("Nummer2");
         orderItemEntity2.setShortDescription("Description2");
         orderItemEntity2.setProductType("Type 2");

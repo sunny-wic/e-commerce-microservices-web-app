@@ -9,6 +9,8 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.eclipse.microprofile.reactive.messaging.Message;
+import edu.hm.dako.checkout.model.Cart;
+import edu.hm.dako.checkout.model.CartItem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,23 +34,23 @@ public class KafkaMessageConsumer {
     private DBService dbService;
 
     /**
-     * Converts a {@link BasketItem} into an {@link OrderItemEntity}.
-     * Populates the {@link OrderItemEntity} fields based on the given {@link BasketItem}
+     * Converts a {@link CartItem} into an {@link OrderItemEntity}.
+     * Populates the {@link OrderItemEntity} fields based on the given {@link CartItem}
      * and associates it with the specified {@link OrderEntity}.
      *
-     * @param basketItem  the {@link BasketItem} containing product details
+     * @param cartItem  the {@link BasketItem} containing product details
      * @param orderEntity the {@link OrderEntity} to associate with the resulting {@link OrderItemEntity}
      * @return a populated {@link OrderItemEntity} associated with the given {@link OrderEntity}
      */
-    private static OrderItemEntity getOrderItemEntity(BasketItem basketItem, OrderEntity orderEntity) {
+    private static OrderItemEntity getOrderItemEntity(CartItem cartItem, OrderEntity orderEntity) {
         OrderItemEntity orderItemEntity = new OrderItemEntity();
         orderItemEntity.setOrderEntity(orderEntity);
-        orderItemEntity.setProductId(basketItem.getProductId());
-        orderItemEntity.setProductName(basketItem.getProductName());
-        orderItemEntity.setProductType(basketItem.getProductType());
-        orderItemEntity.setShortDescription(basketItem.getShortDescription());
-        orderItemEntity.setProductPrice(basketItem.getProductPrice());
-        orderItemEntity.setQuantity(basketItem.getQuantity());
+        orderItemEntity.setProductId(cartItem.getProductId());
+        orderItemEntity.setProductName(cartItem.getName());
+        orderItemEntity.setProductType(cartItem.getProductType());
+        orderItemEntity.setShortDescription(cartItem.getShortDescription());
+        orderItemEntity.setProductPrice(cartItem.getPrice());
+        orderItemEntity.setQuantity(cartItem.getAmount());
         return orderItemEntity;
     }
 
@@ -74,11 +76,11 @@ public class KafkaMessageConsumer {
                 cloudEventMetadata.getData()));
 
         // parse data object from cloud event - necessary if MDA is used, not when EDA is used
-        Basket basketInfo = objectMapper.readValue(cloudEventMetadata.getData(), Basket.class);
+        Cart cartInfo = objectMapper.readValue(cloudEventMetadata.getData(), Cart.class);
 
-        LOGGER.info("Successfully parsed data received from Checkout " + basketInfo);
-        if (confirmReservation(basketInfo.getReservationId())) {
-            convertBasketToOrderEntity(basketInfo);
+        LOGGER.info("Successfully parsed data received from Checkout " + cartInfo);
+        if (confirmReservation(cartInfo.getReservationId())) {
+            convertCartToOrderEntity(cartInfo);
         }
         return messageData.ack();
     }
@@ -89,7 +91,7 @@ public class KafkaMessageConsumer {
      * @param reservationId for ProductService to identify
      * @return true if the reservation was successfully confirmed, false otherwise
      */
-    private boolean confirmReservation(String reservationId) {
+    private boolean confirmReservation(Long reservationId) {
         // something for ProductService
         return true;
     }
@@ -98,27 +100,29 @@ public class KafkaMessageConsumer {
      * Converts a {@link Basket} object to an {@link OrderEntity}.
      * Maps the basket details and its items to their respective entity representations.
      *
-     * @param basketInfo the {@link Basket} object to be converted
+     * @param cartInfo the {@link Basket} object to be converted
      */
-    public void convertBasketToOrderEntity(final Basket basketInfo) {
-        LOGGER.info("Converting Basket to OrderEntity for basketId: " + basketInfo.getId());
+    public void convertCartToOrderEntity(final Cart cartInfo) {
+        LOGGER.info("Converting Basket to OrderEntity for basketId: " + cartInfo.getCartId());
         OrderEntity orderEntity = new OrderEntity();
-        orderEntity.setUserId(basketInfo.getUserId());
-        orderEntity.setReservationId(basketInfo.getReservationId());
-        orderEntity.setStatus(basketInfo.getStatus());
-        LOGGER.fine("OrderFields without Items mapped for basketId: " + basketInfo.getId());
+        orderEntity.setUserId(cartInfo.getCartId());
+        orderEntity.setReservationId(cartInfo.getReservationId());
+        LOGGER.fine("OrderFields without Items mapped for basketId: " + cartInfo.getCartId());
 
         // Convert basket items to order item entities
         List<OrderItemEntity> orderItemEntityList = new ArrayList<>();
-        LOGGER.info("Mapping " + basketInfo.getBasketItems().size() + " basket items to order item entities.");
-        for (BasketItem basketItem : basketInfo.getBasketItems()) {
-            OrderItemEntity orderItemEntity = getOrderItemEntity(basketItem, orderEntity);
-            orderItemEntityList.add(orderItemEntity);
-        }
-        orderEntity.setOrderItemEntities(orderItemEntityList);
-        LOGGER.fine("Order item entities successfully mapped for OrderEntity ID: " + basketInfo.getId());
+        if (cartInfo.getCartItems() != null) {
+            LOGGER.info("Mapping " + cartInfo.getCartItems().size() + " basket items to order item entities.");
+            for (CartItem cartItem : cartInfo.getCartItems()) {
+                OrderItemEntity orderItemEntity = getOrderItemEntity(cartItem, orderEntity);
+                orderItemEntityList.add(orderItemEntity);
+            }
+            orderEntity.setOrderItemEntities(orderItemEntityList);
+            LOGGER.fine("Order item entities successfully mapped for OrderEntity ID: " + cartInfo.getCartId());
 
-        LOGGER.info("Basket successfully converted to OrderEntity for basket ID: " + basketInfo.getId());
+        }
+
+        LOGGER.info("Basket successfully converted to OrderEntity for basket ID: " + cartInfo.getCartId());
         dbService.createOrder(orderEntity);
     }
 }

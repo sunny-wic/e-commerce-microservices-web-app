@@ -12,6 +12,10 @@ import edu.hm.dako.product.model.ProductList;
 import edu.hm.dako.checkout.CheckoutServiceApi;
 import edu.hm.dako.checkout.model.Cart;
 import edu.hm.dako.checkout.model.CartItem;
+import edu.hm.dako.order.OrderServiceApi;
+import edu.hm.dako.order.model.OrdersResponse;
+import edu.hm.dako.order.model.Order;
+import edu.hm.dako.order.model.OrderItem;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -50,20 +54,64 @@ public class AggregationService {
     @GET
     @Path("orders")
     @Produces("application/json")
-    public List<Order> getOrders(@HeaderParam("Authorization") final String authorizationHeaderValue) {
+    public List<Order> getOrders(@HeaderParam("Authorization") final String authorizationHeaderValue) throws ApiException {
         LOGGER.info("Received getOrders Call with Authorization header " + authorizationHeaderValue);
-        // fetching orders is only possible for logged-in users
+
+        // Validate token
         validateToken(authorizationHeaderValue);
 
-        // TODO replace testOrders with real orders
+        // Create API Client
+        ApiClient apiClient = new ApiClient();
+        apiClient.setBasePath("http://localhost:8084"); // OrderService Base URL
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+
+        // Create OrderServiceApi
+        OrderServiceApi orderServiceApi = new OrderServiceApi(apiClient);
+
+        // Get orders from OrderService
+        OrdersResponse ordersResponse = orderServiceApi.getOrders();
+        LOGGER.info("OrdersResponse successfully fetched from OrderService");
+
+        // Check if ordersResponse or its orders list is null
+        if (ordersResponse == null || ordersResponse.getOrders() == null) {
+            LOGGER.warning("OrdersResponse or Orders list is null");
+            throw new WebApplicationException("OrderResponse is null.", Response.Status.BAD_REQUEST);
+        }
+
+        // Create List for orders
         List<Order> orders = new ArrayList<>();
 
-        orders.add(TestDataUtil.generateTestOrder());
+        // Iterate over all orders
+        for (Order serviceOrder : ordersResponse.getOrders()) {
+            Order order = new Order();
+            order.setId(serviceOrder.getId());
+            order.setUserId(serviceOrder.getUserId());
 
-        orders.add(TestDataUtil.generateTestOrder());
+            // Initialize items list and check for null
+            List<OrderItem> orderItems = new ArrayList<>();
+            if (serviceOrder.getItems() != null) {
+                for (OrderItem serviceItem : serviceOrder.getItems()) {
+                    OrderItem orderItem = new OrderItem();
+                    orderItem.setProductName(serviceItem.getProductName());
+                    orderItem.setProductId(serviceItem.getProductId());
+                    orderItem.setQuantity(serviceItem.getQuantity());
+                    orderItem.setProductPrice(serviceItem.getProductPrice());
+                    orderItem.setShortDescription(serviceItem.getShortDescription());
+
+                    orderItems.add(orderItem);
+                }
+            }
+
+            // Set Order-Information
+            order.setItems(orderItems);
+
+            // Add order to list
+            orders.add(order);
+        }
 
         return orders;
     }
+
 
     /**
      * Cancels the order provided as a request parameter for the user identified by the JWT token.
@@ -80,6 +128,22 @@ public class AggregationService {
             LOGGER.info("received data to cancel an order with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to order service: " + objectMapper.writeValueAsString(orderData));
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall order Data " + orderData);
+        }
+
+        // create API Client
+        ApiClient apiClient = new ApiClient();
+        apiClient.setBasePath("http://localhost:8084"); // OrderService Base URL
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+
+        // create OrderServiceApi
+        OrderServiceApi orderServiceApi = new OrderServiceApi(apiClient);
+
+        //cancelling order
+        try {
+            orderServiceApi.cancelOrder(orderData.getId());
+        } catch (ApiException e) {
+            LOGGER.severe("Order could not be cancelled");
+            throw new OrderCancellationException("Order could not be cancelled", e);
         }
     }
 

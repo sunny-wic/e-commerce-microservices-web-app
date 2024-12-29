@@ -8,6 +8,8 @@ import edu.hm.dako.model.Order;
 import edu.hm.dako.model.OrderItem;
 import edu.hm.dako.model.OrdersResponse;
 import edu.hm.dako.model.Problem;
+import edu.hm.dako.product.ProductServiceApi;
+import edu.hm.dako.product.model.DeleteReservation201Response;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -70,7 +72,6 @@ public class OrderService implements OrderServiceApi {
      * Validates the provided authorization token.
      *
      * @param authorizationHeaderValue the authorization header value containing the token
-     * @return true if the token is valid, otherwise false
      */
     private void validateToken(final String authorizationHeaderValue) {
         LOGGER.info("Validate token " + authorizationHeaderValue);
@@ -113,11 +114,16 @@ public class OrderService implements OrderServiceApi {
             throw new WebApplicationException(forbidden.getTitle(),
                     Response.status(forbidden.getStatus()).entity(forbidden).build());
         } else {
+            try {
+                cancelReservation(orderToBeCancelled.getReservationId(), authorizationHeaderValue);
+                LOGGER.info("Reservation with ID " + orderToBeCancelled.getReservationId()
+                        + " successfully cancelled");
+            } catch (ApiException e) {
+                LOGGER.severe("CancelReservation failed for order: " + orderToBeCancelled.getOrderId());
+                throw new WebApplicationException(e, Response.status(400).build());
+            }
             dbService.removeOrderEntityById(orderToBeCancelled.getOrderId());
             LOGGER.info("Order " + orderId + " successfully cancelled");
-            cancelReservation(orderToBeCancelled.getReservationId());
-            LOGGER.info("Reservation with ID " + orderToBeCancelled.getReservationId()
-                    + " successfully cancelled");
         }
     }
 
@@ -240,7 +246,16 @@ public class OrderService implements OrderServiceApi {
      *
      * @param reservationId the ID of the reservation to be canceled
      */
-    private void cancelReservation(String reservationId) {
-        // Implementation for interacting with the ProductService
+    private void cancelReservation(Long reservationId, String authorizationHeaderValue) throws ApiException {
+        ApiClient apiClient = new ApiClient();
+        apiClient.setBasePath("http://localhost:8082");
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+        ProductServiceApi productServiceApi = new ProductServiceApi(apiClient);
+        DeleteReservation201Response deleteReservation201Response = new DeleteReservation201Response();
+        deleteReservation201Response = productServiceApi.deleteReservation(reservationId);
+        if (deleteReservation201Response.getReservationsStatus() != DeleteReservation201Response.ReservationsStatusEnum.CANCELED) {
+            LOGGER.severe("Reservation not CANCELLED for ReservationId: " + reservationId);
+            throw new WebApplicationException(Response.status(400).build());
+        }
     }
 }

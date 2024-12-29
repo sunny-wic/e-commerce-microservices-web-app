@@ -118,7 +118,8 @@ components:
           type: string
           description: ID of the user
         reservation_id:
-          type: string
+          type: integer
+          format: int64
           description: ID of the product reservation
         items:
           description: Contains the items of the order
@@ -137,7 +138,8 @@ components:
           format: int64
           description: A unique ID
         product_id:
-          type: string
+          type: integer
+          format: int64
           description: ID of the ordered product
         product_name:
           type: string

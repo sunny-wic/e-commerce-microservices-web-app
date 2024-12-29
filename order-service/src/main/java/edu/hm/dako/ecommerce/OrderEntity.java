@@ -18,7 +18,7 @@ public class OrderEntity {
     //@Column(name = "userId")
     private String userId;
     //@Column(name = "reservationId")
-    private String reservationId;
+    private Long reservationId;
     //@Column(name = "status")
     private String status;
 
@@ -74,7 +74,7 @@ public class OrderEntity {
      *
      * @return the reservation ID associated with the order.
      */
-    public String getReservationId() {
+    public Long getReservationId() {
         return reservationId;
     }
 
@@ -83,7 +83,7 @@ public class OrderEntity {
      *
      * @param reservationId the reservation ID associated with the order.
      */
-    public void setReservationId(final String reservationId) {
+    public void setReservationId(final Long reservationId) {
         this.reservationId = reservationId;
     }
 
