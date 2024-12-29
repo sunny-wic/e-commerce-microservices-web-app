@@ -148,7 +148,7 @@ public class ReservationService {
      */
     private void updateCartWithReservation(final Cart cart, final Reservation reservationResult) {
         if (reservationResult != null && reservationResult.getId() != null) {
-            cart.setReservationId(Integer.valueOf(String.valueOf(reservationResult.getId())));
+            cart.setReservationId(Long.valueOf((String.valueOf(reservationResult.getId()))));
         }
     }
 }

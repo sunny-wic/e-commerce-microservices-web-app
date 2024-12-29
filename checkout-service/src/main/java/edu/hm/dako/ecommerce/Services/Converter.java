@@ -86,7 +86,7 @@ public class Converter {
         cartItem.setId(cartItemEntity.getId());
         cartItem.setAmount(cartItemEntity.getAmount());
         cartItem.setName(cartItemEntity.getName());
-        cartItem.setProductId(Integer.valueOf(String.valueOf(cartItemEntity.getProductId())));
+        cartItem.setProductId(cartItemEntity.getProductId());
         return cartItem;
     }
 }

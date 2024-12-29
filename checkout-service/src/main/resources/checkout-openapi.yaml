@@ -68,7 +68,7 @@ components:
           description: id from User
         reservation_id:
           type: integer
-          format: int32
+          format: int64
           description: Id for Reservation
         user_email:
           type: string
@@ -87,7 +87,7 @@ components:
           format: int32
         product_id:
           type: integer
-          format: int32
+          format: int64
           description: Id of the product
         amount:
           type: integer
