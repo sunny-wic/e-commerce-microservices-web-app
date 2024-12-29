@@ -127,7 +127,7 @@ public class ProductService implements ProductServiceApi {
             LOGGER.info("Authorizing user by role.");
             LOGGER.info("User role: " + extractRoleFromJwt(authorizationHeaderValue));
 
-            if (extractRoleFromJwt(authorizationHeaderValue) == 2) {
+            if (extractRoleFromJwt(authorizationHeaderValue) == 0) {
                 ProductEntity productEntity = dbService.createEntity(product);
                 LOGGER.info(String.valueOf(convertToProduct(productEntity)));
                 return convertToProduct(productEntity);

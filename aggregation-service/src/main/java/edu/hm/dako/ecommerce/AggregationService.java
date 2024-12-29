@@ -7,6 +7,8 @@ import edu.hm.dako.ApiException;
 import edu.hm.dako.authentication.AuthenticationServiceApi;
 import edu.hm.dako.authentication.model.LoginInfo;
 import edu.hm.dako.authentication.model.LoginResultData;
+import edu.hm.dako.product.ProductServiceApi;
+import edu.hm.dako.product.model.ProductList;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -22,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 /**
  * This service is the only service used by the frontend and needs to forward requests to the other service
@@ -85,20 +88,41 @@ public class AggregationService {
     @GET
     @Path("products")
     public List<Product> getProducts() {
-        // viewing products is possible for the public
-        List<Product> products = new ArrayList<>();
+        LOGGER.info("Fetching products from Product Service");
+        ApiClient apiClient = new ApiClient();
+        apiClient.setBasePath("http://localhost:8082");
+        ProductServiceApi productServiceApi = new ProductServiceApi(apiClient);
 
-        products.add(TestDataUtil.generateTestProduct());
-        products.add(TestDataUtil.generateTestProduct());
-        products.add(TestDataUtil.generateTestProduct());
-        Product productWithoutStock = TestDataUtil.generateTestProduct();
-        productWithoutStock.setStock(0);
-        products.add(productWithoutStock);
-        products.add(TestDataUtil.generateTestProduct());
-        products.add(TestDataUtil.generateTestProduct());
+        try {
+            ProductList productList = productServiceApi.getProducts();
+            if (productList == null || productList.getProducts() == null) {
+                throw new WebApplicationException("No products found", Response.Status.NOT_FOUND);
+            }
 
-        return products;
+            LOGGER.info("Fetched " + productList.getProducts().size() + " products.");
+            return productList.getProducts().stream()
+                    .map(this::mapToProduct)
+                    .toList();
+
+        } catch (ApiException e) {
+            LOGGER.log(Level.SEVERE, "Error while fetching products: " + e.getMessage(), e);
+            throw new WebApplicationException("Error fetching products from Product Service", Response.Status.INTERNAL_SERVER_ERROR);
+        }
     }
+
+    // viewing products is possible for the public
+//        List<Product> products = new ArrayList<>();
+//
+//        products.add(TestDataUtil.generateTestProduct());
+//        products.add(TestDataUtil.generateTestProduct());
+//        products.add(TestDataUtil.generateTestProduct());
+//        Product productWithoutStock = TestDataUtil.generateTestProduct();
+//        productWithoutStock.setStock(0);
+//        products.add(productWithoutStock);
+//        products.add(TestDataUtil.generateTestProduct());
+//        products.add(TestDataUtil.generateTestProduct());
+//
+//        return products;
 
     /**
      * Adds a new product to the online shop.
@@ -110,16 +134,49 @@ public class AggregationService {
     @POST
     @Path("products")
     public Product addProduct(final Product productData, @HeaderParam("Authorization") final String authorizationHeaderValue) {
-        // adding products is only possible for logged-in admin users
-        // TODO validate admin rights
+        LOGGER.info("Validate admin rights for adding products");
+        ApiClient apiClient = new ApiClient();
+        apiClient.setBasePath("http://localhost:8082");
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+
         validateToken(authorizationHeaderValue);
         try {
+            ProductServiceApi productServiceApi = new ProductServiceApi(apiClient);
             LOGGER.info("received data about a new product with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to product service: " + objectMapper.writeValueAsString(productData));
+            edu.hm.dako.product.model.Product newProduct = new edu.hm.dako.product.model.Product();
+            newProduct.setName(productData.getName());
+            newProduct.setDescription(productData.getDescription());
+            newProduct.setShortDescription(productData.getShortDesc());
+            newProduct.setPrice(productData.getPrice());
+            newProduct.setStock(productData.getStock());
+            newProduct.setId(productServiceApi.addProduct(newProduct).getId());
+
+            return mapToProduct(newProduct);
+
         } catch (JsonProcessingException e) {
             LOGGER.log(Level.SEVERE, "Could not unmarshall product Data " + productData);
+            throw new WebApplicationException("Error processing product data", Response.Status.BAD_REQUEST);
+        } catch (ApiException e) {
+            LOGGER.log(Level.SEVERE, "Error adding product: " + e.getMessage(), e);
+            throw new WebApplicationException("Error adding product", Response.Status.INTERNAL_SERVER_ERROR);
         }
-        // TODO return product with generated ID
-        return null;
+    }
+
+    /**
+     * Maps a backend product model to a frontend product DTO.
+     *
+     * @param product the product from the backend service to be mapped
+     * @return the object containing the mapped product data
+     */
+    private Product mapToProduct(final edu.hm.dako.product.model.Product product) {
+        Product productDisplayDto = new Product();
+        productDisplayDto.setId(String.valueOf(product.getId()));
+        productDisplayDto.setName(product.getName());
+        productDisplayDto.setStock(product.getStock());
+        productDisplayDto.setPrice(product.getPrice());
+        productDisplayDto.setShortDesc(product.getShortDescription());
+        productDisplayDto.setDescription(product.getDescription());
+        return productDisplayDto;
     }
 
     /**

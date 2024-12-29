@@ -47,7 +47,7 @@ public class ReservationEntity {
 
     /**
      * Sets a list of reservation items.
-     * @param reservationProductItems
+     * @param reservationProductItems The List with ReservationProduct-Items to be set.
      */
     public void setReservationProductItems(List<ReservationProductItems> reservationProductItems) {
         this.reservationProductItems = reservationProductItems;
