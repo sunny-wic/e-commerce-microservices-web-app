@@ -148,8 +148,11 @@ public class ProductService implements ProductServiceApi {
         productEntity3.setAvailableStock(300);
 
         testProducts.add(convertToProduct(productEntity1));
+        dbService.createEntity(convertToProduct(productEntity1));
         testProducts.add(convertToProduct(productEntity2));
+        dbService.createEntity(convertToProduct(productEntity2));
         testProducts.add(convertToProduct(productEntity3));
+        dbService.createEntity(convertToProduct(productEntity3));
 
         return testProducts;
     }
