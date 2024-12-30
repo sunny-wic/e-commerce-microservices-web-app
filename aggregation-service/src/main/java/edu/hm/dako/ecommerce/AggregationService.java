@@ -167,6 +167,7 @@ public class AggregationService {
             }
 
             LOGGER.info("Fetched " + productList.getProducts().size() + " products.");
+            // TODO Beispielprodukte anzeigen.
             return productList.getProducts().stream()
                     .map(this::mapToProduct)
                     .toList();
@@ -176,20 +177,6 @@ public class AggregationService {
             throw new WebApplicationException("Error fetching products from Product Service", Response.Status.INTERNAL_SERVER_ERROR);
         }
     }
-
-    // viewing products is possible for the public
-//        List<Product> products = new ArrayList<>();
-//
-//        products.add(TestDataUtil.generateTestProduct());
-//        products.add(TestDataUtil.generateTestProduct());
-//        products.add(TestDataUtil.generateTestProduct());
-//        Product productWithoutStock = TestDataUtil.generateTestProduct();
-//        productWithoutStock.setStock(0);
-//        products.add(productWithoutStock);
-//        products.add(TestDataUtil.generateTestProduct());
-//        products.add(TestDataUtil.generateTestProduct());
-//
-//        return products;
 
     /**
      * Adds a new product to the online shop.
