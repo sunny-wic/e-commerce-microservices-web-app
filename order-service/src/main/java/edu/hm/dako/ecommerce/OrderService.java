@@ -167,11 +167,6 @@ public class OrderService implements OrderServiceApi {
         }
 
         LOGGER.info("Number of orders retrieved: " + orderList.size());
-        if (orderList.isEmpty()) {
-            LOGGER.warning("No orders found for userId: " + userId);
-            throw new WebApplicationException(notFound.getTitle(),
-                    Response.status(notFound.getStatus()).entity(notFound).build());
-        }
 
         ordersResponse.setOrders(orderList);
         LOGGER.info("Orders successfully fetched for user ID: " + userId);

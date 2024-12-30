@@ -55,63 +55,29 @@ public class AggregationService {
     @Path("orders")
     @Produces("application/json")
     public List<Order> getOrders(@HeaderParam("Authorization") final String authorizationHeaderValue) throws ApiException {
-        LOGGER.info("Received getOrders Call with Authorization header " + authorizationHeaderValue);
+        LOGGER.info("Received getOrders Call with Authorization header: " + authorizationHeaderValue);
 
-        // Validate token
+        // Token validieren
         validateToken(authorizationHeaderValue);
 
-        // Create API Client
-        ApiClient apiClient = new ApiClient();
-        apiClient.setBasePath("http://localhost:8084"); // OrderService Base URL
-        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
-
-        // Create OrderServiceApi
-        OrderServiceApi orderServiceApi = new OrderServiceApi(apiClient);
-
-        // Get orders from OrderService
-        OrdersResponse ordersResponse = orderServiceApi.getOrders();
-        LOGGER.info("OrdersResponse successfully fetched from OrderService");
-
-        // Check if ordersResponse or its orders list is null
-        if (ordersResponse == null || ordersResponse.getOrders() == null) {
-            LOGGER.warning("OrdersResponse or Orders list is null");
-            throw new WebApplicationException("OrderResponse is null.", Response.Status.BAD_REQUEST);
-        }
-
-        // Create List for orders
         List<Order> orders = new ArrayList<>();
 
-        // Iterate over all orders
-        for (Order serviceOrder : ordersResponse.getOrders()) {
-            Order order = new Order();
-            order.setId(serviceOrder.getId());
-            order.setUserId(serviceOrder.getUserId());
+            // API-Client erstellen
+            ApiClient apiClient = new ApiClient();
+            apiClient.setBasePath("http://localhost:8084"); // Basis-URL des Order-Service
+            apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
 
-            // Initialize items list and check for null
-            List<OrderItem> orderItems = new ArrayList<>();
-            if (serviceOrder.getItems() != null) {
-                for (OrderItem serviceItem : serviceOrder.getItems()) {
-                    OrderItem orderItem = new OrderItem();
-                    orderItem.setProductName(serviceItem.getProductName());
-                    orderItem.setProductId(serviceItem.getProductId());
-                    orderItem.setQuantity(serviceItem.getQuantity());
-                    orderItem.setProductPrice(serviceItem.getProductPrice());
-                    orderItem.setShortDescription(serviceItem.getShortDescription());
+            // OrderServiceApi aufrufen
+            OrderServiceApi orderServiceApi = new OrderServiceApi(apiClient);
+            OrdersResponse ordersResponse = orderServiceApi.getOrders();
 
-                    orderItems.add(orderItem);
-                }
+            // Sicherstellen, dass OrdersResponse gültig ist
+            if (ordersResponse != null && ordersResponse.getOrders() != null) {
+                LOGGER.info("Orders successfully fetched from OrderService. Total orders: " + ordersResponse.getOrders().size());
+                orders = mapOrdersResponseToOrders(ordersResponse);
             }
-
-            // Set Order-Information
-            order.setItems(orderItems);
-
-            // Add order to list
-            orders.add(order);
-        }
-
         return orders;
     }
-
 
     /**
      * Cancels the order provided as a request parameter for the user identified by the JWT token.
@@ -400,5 +366,43 @@ public class AggregationService {
             }
         }
 
+    }
+
+    /**
+     * Maps an {@link OrdersResponse} object to a list of {@link Order} objects.
+     *
+     * <p>This method iterates over the orders in the {@link OrdersResponse} and creates
+     * corresponding {@link Order} objects. It also maps the items of each order
+     * to {@link OrderItem} objects. If the items in an order are null, an empty list
+     * of items is set in the corresponding {@link Order} object.</p>
+     *
+     * @param ordersResponse the {@link OrdersResponse} object containing the orders
+     *                       to be mapped
+     * @return a list of {@link Order} objects mapped from the given {@link OrdersResponse}
+     */
+    private List<Order> mapOrdersResponseToOrders(OrdersResponse ordersResponse) {
+        List<Order> orders = new ArrayList<>();
+        for (Order serviceOrder : ordersResponse.getOrders()) {
+            Order order = new Order();
+            order.setId(serviceOrder.getId());
+            order.setUserId(serviceOrder.getUserId());
+
+            // Items mappen
+            List<OrderItem> orderItems = new ArrayList<>();
+            if (serviceOrder.getItems() != null) {
+                for (OrderItem serviceItem : serviceOrder.getItems()) {
+                    OrderItem orderItem = new OrderItem();
+                    orderItem.setProductName(serviceItem.getProductName());
+                    orderItem.setProductId(serviceItem.getProductId());
+                    orderItem.setQuantity(serviceItem.getQuantity());
+                    orderItem.setProductPrice(serviceItem.getProductPrice());
+                    orderItem.setShortDescription(serviceItem.getShortDescription());
+                    orderItems.add(orderItem);
+                }
+            }
+            order.setItems(orderItems);
+            orders.add(order);
+        }
+        return orders;
     }
 }
