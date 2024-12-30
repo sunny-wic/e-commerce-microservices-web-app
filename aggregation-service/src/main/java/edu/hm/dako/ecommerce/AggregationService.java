@@ -154,28 +154,23 @@ public class AggregationService {
      */
     @GET
     @Path("products")
-    public List<Product> getProducts() {
+    public List<Product> getProducts() throws ApiException {
         LOGGER.info("Fetching products from Product Service");
         ApiClient apiClient = new ApiClient();
         apiClient.setBasePath("http://localhost:8082");
         ProductServiceApi productServiceApi = new ProductServiceApi(apiClient);
 
-        try {
-            ProductList productList = productServiceApi.getProducts();
-            if (productList == null || productList.getProducts() == null) {
-                throw new WebApplicationException("No products found", Response.Status.NOT_FOUND);
-            }
-
-            LOGGER.info("Fetched " + productList.getProducts().size() + " products.");
-            // TODO Beispielprodukte anzeigen.
-            return productList.getProducts().stream()
-                    .map(this::mapToProduct)
-                    .toList();
-
-        } catch (ApiException e) {
-            LOGGER.log(Level.SEVERE, "Error while fetching products: " + e.getMessage(), e);
-            throw new WebApplicationException("Error fetching products from Product Service", Response.Status.INTERNAL_SERVER_ERROR);
+        ProductList productList = productServiceApi.getProducts();
+        if (productList == null || productList.getProducts() == null) {
+            throw new WebApplicationException("No products found", Response.Status.NOT_FOUND);
         }
+
+        LOGGER.info("Fetched " + productList.getProducts().size() + " products.");
+
+        return new ArrayList<>(productList.getProducts())
+                .stream()
+                .map(this::mapToProduct)
+                .toList();
     }
 
     /**

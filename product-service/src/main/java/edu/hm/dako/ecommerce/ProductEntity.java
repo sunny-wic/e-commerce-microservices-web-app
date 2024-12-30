@@ -20,7 +20,6 @@ public class ProductEntity {
     private String shortDescription;
     private String description;
     private Integer availableStock;
-    private Integer reservedStock;
 
     /**
      * Gets the ID of the product.
