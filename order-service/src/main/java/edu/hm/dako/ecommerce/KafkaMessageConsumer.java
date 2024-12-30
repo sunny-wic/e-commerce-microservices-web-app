@@ -2,6 +2,9 @@ package edu.hm.dako.ecommerce;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.hm.dako.ApiClient;
+import edu.hm.dako.ApiException;
+import edu.hm.dako.product.ProductServiceApi;
 import io.smallrye.reactive.messaging.annotations.Blocking;
 import io.smallrye.reactive.messaging.ce.IncomingCloudEventMetadata;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -11,6 +14,10 @@ import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.eclipse.microprofile.reactive.messaging.Message;
 import edu.hm.dako.checkout.model.Cart;
 import edu.hm.dako.checkout.model.CartItem;
+import edu.hm.dako.authentication.AuthenticationServiceApi;
+import edu.hm.dako.authentication.model.LoginResultData;
+import edu.hm.dako.authentication.model.LoginInfo;
+import edu.hm.dako.product.model.ConfirmReservation201Response;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +70,7 @@ public class KafkaMessageConsumer {
      */
     @Blocking
     @Incoming("orders")
-    public CompletionStage<Void> process(final Message<String> messageData) throws JsonProcessingException {
+    public CompletionStage<Void> process(final Message<String> messageData) throws JsonProcessingException, ApiException {
         // get cloud-event data from message data
         IncomingCloudEventMetadata<String> cloudEventMetadata = messageData.getMetadata(IncomingCloudEventMetadata.class)
                 .orElseThrow(() -> new IllegalArgumentException("Expected a Cloud Event"));
@@ -91,9 +98,21 @@ public class KafkaMessageConsumer {
      * @param reservationId for ProductService to identify
      * @return true if the reservation was successfully confirmed, false otherwise
      */
-    private boolean confirmReservation(Long reservationId) {
-        // something for ProductService
-        return true;
+    private boolean confirmReservation(Long reservationId) throws ApiException {
+        ApiClient apiClient = new ApiClient();
+        apiClient.setBasePath("http://localhost:8081");
+        AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+        LoginInfo loginInfo = new LoginInfo();
+        loginInfo.setEmail("order-service@dako.com");
+        loginInfo.setPassword("order-service");
+        LoginResultData loginResultData = authenticationServiceApi.login(loginInfo);
+
+        ApiClient apiClientProduct = new ApiClient();
+        apiClientProduct.setBasePath("http://localhost:8082");
+        apiClientProduct.addDefaultHeader("Authorization", "Bearer " + loginResultData.getAccessToken());
+        ProductServiceApi productServiceApi = new ProductServiceApi(apiClientProduct);
+        ConfirmReservation201Response confirmReservation = productServiceApi.confirmReservation(reservationId);
+        return confirmReservation.getReservationsStatus().equals(ConfirmReservation201Response.ReservationsStatusEnum.CONFIRMED);
     }
 
     /**
