@@ -13,7 +13,7 @@ public class Order {
     private long orderId;
 
     @JsonProperty("userId")
-    private long userId;
+    private String userId;
 
     @JsonProperty("totalPrice")
     private double totalPrice;
@@ -29,11 +29,11 @@ public class Order {
         this.orderId = orderId;
     }
 
-    public long getUserId() {
+    public String getUserId() {
         return userId;
     }
 
-    public void setUserId(final long userId) {
+    public void setUserId(final String userId) {
         this.userId = userId;
     }
 

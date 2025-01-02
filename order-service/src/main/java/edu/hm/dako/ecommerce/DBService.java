@@ -31,20 +31,21 @@ public class DBService {
     @Transactional
     @Startup
     void init() {
-        OrderEntity orderEntity = new OrderEntity();
-        orderEntity.setUserId("info@tester.de");
-        orderEntity.setReservationId(Long.valueOf("01"));
-        orderEntity.setStatus("status");
-        //orderItemEntity1
+        //Order 1
+        OrderEntity orderEntityOrder1 = new OrderEntity();
+        orderEntityOrder1.setUserId("info@tester.de");
+        orderEntityOrder1.setReservationId(Long.valueOf("01"));
+        orderEntityOrder1.setStatus("status");
+        //Order 1 orderItemEntity1
         OrderItemEntity orderItemEntity1 = new OrderItemEntity();
         orderItemEntity1.setProductId(Long.valueOf("789"));
         orderItemEntity1.setProductName("Nummer1");
         orderItemEntity1.setShortDescription("Description1");
-        orderItemEntity1.setProductType("Type 2");
+        orderItemEntity1.setProductType("Type 1");
         orderItemEntity1.setProductPrice(10.33);
         orderItemEntity1.setQuantity(2);
 
-        //orderItemEntity2
+        //Order 1 orderItemEntity2
         OrderItemEntity orderItemEntity2 = new OrderItemEntity();
         orderItemEntity2.setProductId(Long.valueOf("234"));
         orderItemEntity2.setProductName("Nummer2");
@@ -53,11 +54,41 @@ public class DBService {
         orderItemEntity2.setProductPrice(11.55);
         orderItemEntity2.setQuantity(3);
 
-        List<OrderItemEntity> orderItemEntities = new ArrayList<>();
-        orderItemEntities.add(orderItemEntity1);
-        orderItemEntities.add(orderItemEntity2);
-        orderEntity.setOrderItemEntities(orderItemEntities);
-        createOrder(orderEntity);
+        List<OrderItemEntity> orderItemEntitiesOrder1 = new ArrayList<>();
+        orderItemEntitiesOrder1.add(orderItemEntity1);
+        orderItemEntitiesOrder1.add(orderItemEntity2);
+        orderEntityOrder1.setOrderItemEntities(orderItemEntitiesOrder1);
+        createOrder(orderEntityOrder1);
+        LOGGER.info("ID:" + dbService.getAllOrderEntitiesFromDB("info@tester.de"));
+
+        //Order 2
+        OrderEntity orderEntityOrder2 = new OrderEntity();
+        orderEntityOrder2.setUserId("info@tester.de");
+        orderEntityOrder2.setReservationId(Long.valueOf("02"));
+        orderEntityOrder2.setStatus("status2");
+        //Order 2 orderItemEntity1
+        OrderItemEntity orderItemEntity1Order2 = new OrderItemEntity();
+        orderItemEntity1Order2.setProductId(Long.valueOf("103"));
+        orderItemEntity1Order2.setProductName("Nummer3");
+        orderItemEntity1Order2.setShortDescription("Description3");
+        orderItemEntity1Order2.setProductType("Type 3");
+        orderItemEntity1Order2.setProductPrice(5.55);
+        orderItemEntity1Order2.setQuantity(22);
+
+        //Order 2 orderItemEntity2
+        OrderItemEntity orderItemEntity2Order2 = new OrderItemEntity();
+        orderItemEntity2Order2.setProductId(Long.valueOf("108"));
+        orderItemEntity2Order2.setProductName("Nummer4");
+        orderItemEntity2Order2.setShortDescription("Description4");
+        orderItemEntity2Order2.setProductType("Type 4");
+        orderItemEntity2Order2.setProductPrice(2.99);
+        orderItemEntity2Order2.setQuantity(1);
+
+        List<OrderItemEntity> orderItemEntitiesOrder2 = new ArrayList<>();
+        orderItemEntitiesOrder2.add(orderItemEntity1Order2);
+        orderItemEntitiesOrder2.add(orderItemEntity2Order2);
+        orderEntityOrder2.setOrderItemEntities(orderItemEntitiesOrder2);
+        createOrder(orderEntityOrder2);
         LOGGER.info("ID:" + dbService.getAllOrderEntitiesFromDB("info@tester.de"));
     }
 

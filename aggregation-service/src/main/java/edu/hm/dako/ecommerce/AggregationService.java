@@ -14,8 +14,6 @@ import edu.hm.dako.checkout.model.Cart;
 import edu.hm.dako.checkout.model.CartItem;
 import edu.hm.dako.order.OrderServiceApi;
 import edu.hm.dako.order.model.OrdersResponse;
-import edu.hm.dako.order.model.Order;
-import edu.hm.dako.order.model.OrderItem;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -106,7 +104,7 @@ public class AggregationService {
 
         //cancelling order
         try {
-            orderServiceApi.cancelOrder(orderData.getId());
+            orderServiceApi.cancelOrder(orderData.getOrderId());
         } catch (ApiException e) {
             LOGGER.severe("Order could not be cancelled");
             throw new OrderCancellationException("Order could not be cancelled", e);
@@ -382,26 +380,33 @@ public class AggregationService {
      */
     private List<Order> mapOrdersResponseToOrders(OrdersResponse ordersResponse) {
         List<Order> orders = new ArrayList<>();
-        for (Order serviceOrder : ordersResponse.getOrders()) {
-            Order order = new Order();
-            order.setId(serviceOrder.getId());
-            order.setUserId(serviceOrder.getUserId());
-
-            // Items mappen
-            List<OrderItem> orderItems = new ArrayList<>();
-            if (serviceOrder.getItems() != null) {
-                for (OrderItem serviceItem : serviceOrder.getItems()) {
-                    OrderItem orderItem = new OrderItem();
-                    orderItem.setProductName(serviceItem.getProductName());
-                    orderItem.setProductId(serviceItem.getProductId());
-                    orderItem.setQuantity(serviceItem.getQuantity());
-                    orderItem.setProductPrice(serviceItem.getProductPrice());
-                    orderItem.setShortDescription(serviceItem.getShortDescription());
-                    orderItems.add(orderItem);
+        if (ordersResponse != null && !ordersResponse.getOrders().isEmpty()) {
+            for (edu.hm.dako.order.model.Order serviceOrder : ordersResponse.getOrders()) {
+                Order order = new Order();
+                order.setOrderId(serviceOrder.getId());
+                LOGGER.info("Id passt " + serviceOrder.getId());
+                order.setUserId(serviceOrder.getUserId());
+                LOGGER.info("UserId passt " + serviceOrder.getUserId());
+                double totalPrice = 0.00;
+                // Items mappen
+                List<OrderItem> orderItems = new ArrayList<>();
+                if (serviceOrder.getItems() != null) {
+                    for (edu.hm.dako.order.model.OrderItem serviceItem : serviceOrder.getItems()) {
+                        OrderItem orderItem = new OrderItem();
+                        orderItem.setName(serviceItem.getProductName());
+                        orderItem.setProductId(String.valueOf(serviceItem.getProductId()));
+                        orderItem.setType(serviceItem.getProductType());
+                        orderItem.setQuantity(serviceItem.getQuantity());
+                        orderItem.setPrice(serviceItem.getProductPrice());
+                        orderItem.setShortDesc(serviceItem.getShortDescription());
+                        totalPrice = totalPrice + orderItem.getPrice() * orderItem.getQuantity();
+                        orderItems.add(orderItem);
+                    }
                 }
+                order.setItems(orderItems);
+                order.setTotalPrice(Math.round(totalPrice * 100.0) / 100.0);
+                orders.add(order);
             }
-            order.setItems(orderItems);
-            orders.add(order);
         }
         return orders;
     }
