@@ -1,12 +1,14 @@
 package edu.hm.dako.ecommerce;
 
 import edu.hm.dako.model.Product;
+import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -18,6 +20,37 @@ public class DBService {
 
     @Inject
     private EntityManager em;
+
+    /**
+     * Initializes the database with test products.
+     */
+    @Transactional
+    @Startup
+    private void init() {
+        ProductEntity productEntity1 = new ProductEntity();
+        productEntity1.setName("Test Product 1");
+        productEntity1.setPrice(19.99);
+        productEntity1.setShortDescription("Short description of Test Product 1");
+        productEntity1.setDescription("Detailed description of Test Product 1");
+        productEntity1.setAvailableStock(100);
+        em.persist(productEntity1);
+
+        ProductEntity productEntity2 = new ProductEntity();
+        productEntity2.setName("Test Product 2");
+        productEntity2.setPrice(29.99);
+        productEntity2.setShortDescription("Short description of Test Product 2");
+        productEntity2.setDescription("Detailed description of Test Product 2");
+        productEntity2.setAvailableStock(200);
+        em.persist(productEntity2);
+
+        ProductEntity productEntity3 = new ProductEntity();
+        productEntity3.setName("Test Product 3");
+        productEntity3.setPrice(39.99);
+        productEntity3.setShortDescription("Short description of Test Product 3");
+        productEntity3.setDescription("Detailed description of Test Product 3");
+        productEntity3.setAvailableStock(300);
+        em.persist(productEntity3);
+    }
 
     /**
      * Creates a ProductEntity from a Product and persists it in the database.
@@ -36,7 +69,7 @@ public class DBService {
         productEntity.setDescription(entity.getDescription());
 
         productEntity.setAvailableStock(entity.getStock());
-        productEntity.setId(entity.getId());
+
         em.persist(productEntity);
         return productEntity;
     }

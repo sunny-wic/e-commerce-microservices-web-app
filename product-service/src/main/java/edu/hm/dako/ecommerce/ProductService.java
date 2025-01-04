@@ -5,6 +5,7 @@ import edu.hm.dako.ApiException;
 import edu.hm.dako.ProductServiceApi;
 import edu.hm.dako.authentication.AuthenticationServiceApi;
 import edu.hm.dako.model.*;
+import io.quarkus.runtime.Startup;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.WebApplicationException;
@@ -103,10 +104,6 @@ public class ProductService implements ProductServiceApi {
         ProductList productList = new ProductList();
         List<Product> products = new ArrayList<>();
 
-        if (dbService.getAllProductsFromDB().isEmpty()) {
-            products.addAll(createTestProducts());
-        }
-
         if (!dbService.getAllProductsFromDB().isEmpty()) {
             for (ProductEntity dbProduct : dbService.getAllProductsFromDB()) {
                 Product convertedProduct = convertToProduct(dbProduct);
@@ -115,42 +112,6 @@ public class ProductService implements ProductServiceApi {
         }
         productList.setProducts(products);
         return productList;
-    }
-
-    /**
-     * This method generates and returns a list of three predefined test products.
-     *
-     * @return A list of objects representing the test products.
-     */
-    private List<Product> createTestProducts() {
-        List<Product> testProducts = new ArrayList<>();
-
-        ProductEntity productEntity1 = new ProductEntity();
-        productEntity1.setName("Test Product 1");
-        productEntity1.setPrice(19.99);
-        productEntity1.setShortDescription("Short description of Test Product 1");
-        productEntity1.setDescription("Detailed description of Test Product 1");
-        productEntity1.setAvailableStock(100);
-
-        ProductEntity productEntity2 = new ProductEntity();
-        productEntity2.setName("Test Product 2");
-        productEntity2.setPrice(29.99);
-        productEntity2.setShortDescription("Short description of Test Product 2");
-        productEntity2.setDescription("Detailed description of Test Product 2");
-        productEntity2.setAvailableStock(200);
-
-        ProductEntity productEntity3 = new ProductEntity();
-        productEntity3.setName("Test Product 3");
-        productEntity3.setPrice(39.99);
-        productEntity3.setShortDescription("Short description of Test Product 3");
-        productEntity3.setDescription("Detailed description of Test Product 3");
-        productEntity3.setAvailableStock(300);
-
-        dbService.createEntity(convertToProduct(productEntity1));
-        dbService.createEntity(convertToProduct(productEntity2));
-        dbService.createEntity(convertToProduct(productEntity3));
-
-        return testProducts;
     }
 
     /**
