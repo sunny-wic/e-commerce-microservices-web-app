@@ -162,6 +162,7 @@ public class AggregationService {
             newProduct.setShortDescription(productData.getShortDesc());
             newProduct.setPrice(productData.getPrice());
             newProduct.setStock(productData.getStock());
+            newProduct.setProductType(productData.getType());
             newProduct.setId(productServiceApi.addProduct(newProduct).getId());
 
             return mapToProduct(newProduct);
@@ -189,6 +190,7 @@ public class AggregationService {
         productDisplayDto.setPrice(product.getPrice());
         productDisplayDto.setShortDesc(product.getShortDescription());
         productDisplayDto.setDescription(product.getDescription());
+        productDisplayDto.setType(product.getName());
         return productDisplayDto;
     }
 

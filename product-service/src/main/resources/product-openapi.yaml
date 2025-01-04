@@ -258,6 +258,8 @@ components:
           type: string
         description:
           type: string
+        product_type:
+          type: string
         stock:
           type: integer
           format: int32

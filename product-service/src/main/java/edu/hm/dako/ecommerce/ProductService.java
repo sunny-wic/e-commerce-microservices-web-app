@@ -209,9 +209,24 @@ public class ProductService implements ProductServiceApi {
                     Response.status(notFound.getStatus()).entity(notFound).build());
         }
 
+        LOGGER.info("Extract email from token: " + extractEmailFromJwt(authorizationHeaderValue));
         if (!Objects.equals(reservationEntity.getUserId(), userId)) {
-            throw new WebApplicationException(forbidden.getTitle(),
-                    Response.status(forbidden.getStatus()).entity(forbidden).build());
+            try {
+                String email = extractEmailFromJwt(authorizationHeaderValue);
+                int role = extractRoleFromJwt(authorizationHeaderValue);
+
+                boolean isOrderService = "order-service@dako.com".equals(email);
+                boolean isAuthorizedRole = role == 2;
+
+                if (!isOrderService || !isAuthorizedRole) {
+                    LOGGER.info(email);
+                    throw new WebApplicationException(forbidden.getTitle(),
+                            Response.status(forbidden.getStatus()).entity(forbidden).build()
+                    );
+                }
+            } catch (InvalidJwtException e) {
+                throw new RuntimeException(e);
+            }
         }
 
         if (reservationEntity.getReservationStatus() == Reservation.ReservationsStatusEnum.CONFIRMED) {
@@ -225,6 +240,7 @@ public class ProductService implements ProductServiceApi {
             response.setReservationsStatus(ConfirmReservation201Response.ReservationsStatusEnum.CONFIRMED);
             return response;
         }
+
     }
 
     /**
@@ -249,20 +265,34 @@ public class ProductService implements ProductServiceApi {
                     Response.status(notFound.getStatus()).entity(notFound).build());
         }
 
+        LOGGER.info("Extract email from token: " + extractEmailFromJwt(authorizationHeaderValue));
         if (!Objects.equals(reservationEntity.getUserId(), userId)) {
-            throw new WebApplicationException(forbidden.getTitle(),
-                    Response.status(forbidden.getStatus()).entity(forbidden).build());
-        } else {
-            dbService.restoreStock(id); // ReservationProductItems freigeben
-            dbService.removeReservationWithID(id);
+            try {
+                String email = extractEmailFromJwt(authorizationHeaderValue);
+                int role = extractRoleFromJwt(authorizationHeaderValue);
 
-            LOGGER.info("Successfully deleted reservation with ID: " + id);
-            LOGGER.info("Number of reservations after deletion: " + dbService.getAllReservationsFromDB().size());
+                boolean isOrderService = "order-service@dako.com".equals(email);
+                boolean isAuthorizedRole = role == 2;
 
-            DeleteReservation201Response response = new DeleteReservation201Response();
-            response.setReservationsStatus(DeleteReservation201Response.ReservationsStatusEnum.CANCELED);
-            return response;
+                if (!isOrderService || !isAuthorizedRole) {
+                    LOGGER.info(email);
+                    throw new WebApplicationException(forbidden.getTitle(),
+                            Response.status(forbidden.getStatus()).entity(forbidden).build()
+                    );
+                }
+            } catch (InvalidJwtException e) {
+                throw new RuntimeException(e);
+            }
         }
+        dbService.restoreStock(id);
+        dbService.removeReservationWithID(id);
+
+        LOGGER.info("Successfully deleted reservation with ID: " + id);
+        LOGGER.info("Number of reservations after deletion: " + dbService.getAllReservationsFromDB().size());
+
+        DeleteReservation201Response response = new DeleteReservation201Response();
+        response.setReservationsStatus(DeleteReservation201Response.ReservationsStatusEnum.CANCELED);
+        return response;
     }
 
     /**
@@ -290,6 +320,9 @@ public class ProductService implements ProductServiceApi {
         }
         if (entity.getAvailableStock() != null) {
             convertedProduct.setStock(entity.getAvailableStock());
+        }
+        if (entity.getProductType() != null) {
+            convertedProduct.setProductType(entity.getProductType());
         }
 
         return convertedProduct;

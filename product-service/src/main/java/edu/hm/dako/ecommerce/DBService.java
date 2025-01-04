@@ -33,6 +33,7 @@ public class DBService {
         productEntity1.setShortDescription("Short description of Test Product 1");
         productEntity1.setDescription("Detailed description of Test Product 1");
         productEntity1.setAvailableStock(100);
+        productEntity1.setProductType("Flip-Flops");
         em.persist(productEntity1);
 
         ProductEntity productEntity2 = new ProductEntity();
@@ -41,6 +42,7 @@ public class DBService {
         productEntity2.setShortDescription("Short description of Test Product 2");
         productEntity2.setDescription("Detailed description of Test Product 2");
         productEntity2.setAvailableStock(200);
+        productEntity2.setProductType("Sneaker");
         em.persist(productEntity2);
 
         ProductEntity productEntity3 = new ProductEntity();
@@ -49,6 +51,7 @@ public class DBService {
         productEntity3.setShortDescription("Short description of Test Product 3");
         productEntity3.setDescription("Detailed description of Test Product 3");
         productEntity3.setAvailableStock(300);
+        productEntity3.setProductType("Laufschuhe");
         em.persist(productEntity3);
     }
 
@@ -67,7 +70,7 @@ public class DBService {
         productEntity.setPrice(entity.getPrice());
         productEntity.setShortDescription(entity.getShortDescription());
         productEntity.setDescription(entity.getDescription());
-
+        productEntity.setProductType(entity.getProductType());
         productEntity.setAvailableStock(entity.getStock());
 
         em.persist(productEntity);
@@ -103,6 +106,9 @@ public class DBService {
 
         if (entity.getStock() == null || entity.getStock() < 0) {
             throw new IllegalArgumentException("Stock must not be null or negative");
+        }
+        if (entity.getProductType() == null || entity.getProductType().trim().isEmpty()) {
+            throw new IllegalArgumentException("Product Type must not be null or empty");
         }
     }
 

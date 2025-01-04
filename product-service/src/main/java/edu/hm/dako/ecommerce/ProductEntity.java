@@ -19,6 +19,7 @@ public class ProductEntity {
     private Double price;
     private String shortDescription;
     private String description;
+    private String productType;
     private Integer availableStock;
 
     /**
@@ -127,6 +128,24 @@ public class ProductEntity {
      */
     public void setAvailableStock(final int availableStock) {
         this.availableStock = availableStock;
+    }
+
+    /**
+     * Gets the product type of the product.
+     *
+     * @return The product type of the product.
+     */
+    public String getProductType() {
+        return productType;
+    }
+
+    /**
+     * Sets the product type of the product.
+     *
+     * @param productType The product type to be set.
+     */
+    public void setProductType(final String productType) {
+        this.productType = productType;
     }
 
 }
