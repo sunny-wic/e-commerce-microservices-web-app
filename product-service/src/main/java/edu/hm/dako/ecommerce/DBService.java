@@ -26,7 +26,7 @@ public class DBService {
      */
     @Transactional
     @Startup
-    private void init() {
+    void init() {
         ProductEntity productEntity1 = new ProductEntity();
         productEntity1.setName("Test Product 1");
         productEntity1.setPrice(19.99);
