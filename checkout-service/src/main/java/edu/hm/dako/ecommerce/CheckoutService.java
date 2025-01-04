@@ -12,7 +12,6 @@ import edu.hm.dako.model.Cart;
 import edu.hm.dako.model.Problem;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import java.util.logging.Logger;
@@ -22,7 +21,7 @@ import java.util.logging.Logger;
  * src/main/resources/checkout-openapi.yaml Open API specification.
  */
 @ApplicationScoped
-@Transactional
+
 public class CheckoutService implements CheckoutServiceApi {
 
     private static final Logger LOGGER = Logger.getLogger(CheckoutService.class.getName());
@@ -54,20 +53,15 @@ public class CheckoutService implements CheckoutServiceApi {
         // Validate the input cart
         validateCart(cart);
         LOGGER.info("1");
-
-        tokenValidation.validateToken(authorizationHeaderValue);
-        LOGGER.info("2");
-
         // Validate the authorization token and extract user ID
         String userId = validateAndExtractUserId(authorizationHeaderValue);
-        LOGGER.info("3");
+        LOGGER.info("2");
         // Prepare and store the cart entity in the database
         CartEntity savedCart = prepareAndStoreCart(cart, userId);
-        LOGGER.info("4");
-        LOGGER.info("Product id " + savedCart.getCartItems().getFirst().getProductId());
+        LOGGER.info("3");
         // Process reservation for the cart
         Cart cartWithReservationId = processReservation(savedCart, authorizationHeaderValue);
-        LOGGER.info("5");
+        LOGGER.info("4");
         // Send the cart with reservation to Kafka
         sendCartToKafka(cartWithReservationId);
 
@@ -106,9 +100,6 @@ public class CheckoutService implements CheckoutServiceApi {
                             .build()
             );
         }
-
-        tokenValidation.validateToken(authorizationHeaderValue);
-
         try {
             return tokenValidation.extractEmailFromJwt(authorizationHeaderValue);
         } catch (Exception e) {

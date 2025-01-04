@@ -12,7 +12,7 @@ public class CartItemEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private int id;
 
     private long productId;
 
@@ -29,17 +29,17 @@ public class CartItemEntity {
     public CartItemEntity() {
     }
 
-    public CartItemEntity(final Long id, final String name, final int amount) {
+    public CartItemEntity(final int id, final String name, final int amount) {
         this.id = id;
         this.name = name;
         this.amount = amount;
     }
 
-    public Long getId() {
+    public int getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(int id) {
         this.id = id;
     }
 

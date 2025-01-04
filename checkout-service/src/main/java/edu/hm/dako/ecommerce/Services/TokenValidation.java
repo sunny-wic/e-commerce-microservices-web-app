@@ -36,34 +36,22 @@ public class TokenValidation {
      * @param authorizationHeaderValue the authorization header value containing the token
      * @return true if the token is valid, otherwise false
      */
-    public void validateToken(final String authorizationHeaderValue) {
-        LOGGER.info("Header" + authorizationHeaderValue);
-        if (authorizationHeaderValue != null && authorizationHeaderValue.startsWith("Bearer ")) {
-            LOGGER.info("Validate token " + authorizationHeaderValue);
-            //Create new ApiClient
-            ApiClient apiClient = new ApiClient();
-            LOGGER.info("Api Client created");
-            //set authorizationHeaderValue
-            apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
-            LOGGER.info("DefaultHeader created");
-            //set BasePath to AuthenticationService
-            apiClient.setBasePath("http://localhost:8081");
-            LOGGER.info("Path created");
-            AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
-            LOGGER.info("Authentication service created");
-            try {
-                LOGGER.info("Try Validating token ");
-                authenticationServiceApi.validateToken();
-            } catch (ApiException e) {
-                LOGGER.info("Token Validation failed" + e.getMessage());
-                throw new WebApplicationException(unauthorizedAccess.getTitle(),
-                        Response.status(unauthorizedAccess.getStatus()).entity(unauthorizedAccess).build());
-            }
-        } else {
-            LOGGER.info("Invalid Authorization Header");
-            throw new WebApplicationException(Response.status(Response.Status.UNAUTHORIZED).build());
+    private void validateToken(final String authorizationHeaderValue) {
+        LOGGER.info("Validate token " + authorizationHeaderValue);
+        //Create new ApiClient
+        ApiClient apiClient = new ApiClient();
+        //set authorizationHeaderValue
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+        //set BasePath to AuthenticationService
+        apiClient.setBasePath("http://localhost:8081");
+        AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
+        try {
+            authenticationServiceApi.validateToken();
+        } catch (ApiException e) {
+            LOGGER.info("Token Validation failed" + e.getMessage());
+            throw new WebApplicationException(unauthorizedAccess.getTitle(),
+                    Response.status(unauthorizedAccess.getStatus()).entity(unauthorizedAccess).build());
         }
-
     }
 
     /**
@@ -98,9 +86,13 @@ public class TokenValidation {
      *                                 the entire value is returned as the token.
      */
     public String extractTokenFromAuthorizationHeaderValue(String authorizationHeaderValue) {
+        if (authorizationHeaderValue == null || authorizationHeaderValue.isEmpty()) {
+            throw new WebApplicationException(Response.status(Response.Status.UNAUTHORIZED)
+                    .entity("Authorization header is missing or empty").build());
+        }
         String extractedToken = authorizationHeaderValue;
         if (authorizationHeaderValue.startsWith("Bearer")) {
-            extractedToken = authorizationHeaderValue.substring("Bearer ".length()).trim();
+            extractedToken = authorizationHeaderValue.substring("Bearer ".length());
         }
         return extractedToken;
     }
@@ -118,12 +110,15 @@ public class TokenValidation {
      *                                 2. Extracts the "upn" claim, which contains the email address, from the parsed claims.
      */
     public String extractEmailFromJwt(String authorizationHeaderValue) {
+        // JWT parsen
         JwtClaims claims;
         try {
             claims = parseJwtToken(authorizationHeaderValue);
         } catch (InvalidJwtException e) {
             throw new WebApplicationException(e, Response.status(401).build());
         }
+
+        // E-Mail-Adresse aus den Claims extrahieren
         return (String) claims.getClaimValue("upn");
     }
 

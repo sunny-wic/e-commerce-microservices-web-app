@@ -50,16 +50,10 @@ public class Converter {
      * @return Die konvertierte `CartItemEntity`.
      */
     public CartItemEntity mapToCartItemEntity(final CartItem cartItem) {
-        if (cartItem.getProductId() == null) {
-            throw new IllegalArgumentException("Product id must not be null");
-        }
         CartItemEntity cartItemEntity = new CartItemEntity();
-        cartItemEntity.setName(cartItem.getName());
-        cartItemEntity.setProductId(cartItem.getProductId());
-        cartItemEntity.setAmount(cartItem.getAmount());
-        cartItemEntity.setPrice(cartItem.getPrice());
-        cartItemEntity.setProductType(cartItem.getProductType());
-        cartItemEntity.setProductType(cartItem.getShortDescription());
+        cartItemEntity.setName(cartItem.getName()); // Setze den Produktnamen
+        cartItemEntity.setProductId(cartItemEntity.getProductId());
+        cartItemEntity.setAmount(cartItem.getAmount()); // Setze die Anzahl
         return cartItemEntity;
     }
 
@@ -93,9 +87,6 @@ public class Converter {
         cartItem.setAmount(cartItemEntity.getAmount());
         cartItem.setName(cartItemEntity.getName());
         cartItem.setProductId(cartItemEntity.getProductId());
-        cartItem.setPrice(cartItemEntity.getPrice());
-        cartItem.setProductType(cartItemEntity.getProductType());
-        cartItem.setShortDescription(cartItemEntity.getShortDescription());
         return cartItem;
     }
 }
