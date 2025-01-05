@@ -101,6 +101,13 @@ public class KafkaMessageConsumer {
     private boolean confirmReservation(Long reservationId) throws ApiException {
         ApiClient apiClient = new ApiClient();
         apiClient.setBasePath("http://localhost:8081");
+        ApiClient apiClientProduct = getApiClient(apiClient);
+        ProductServiceApi productServiceApi = new ProductServiceApi(apiClientProduct);
+        ConfirmReservation201Response confirmReservation = productServiceApi.confirmReservation(reservationId);
+        return confirmReservation.getReservationsStatus().equals(ConfirmReservation201Response.ReservationsStatusEnum.CONFIRMED);
+    }
+
+    private static ApiClient getApiClient(ApiClient apiClient) throws ApiException {
         AuthenticationServiceApi authenticationServiceApi = new AuthenticationServiceApi(apiClient);
         LoginInfo loginInfo = new LoginInfo();
         loginInfo.setEmail("order-service@dako.com");
@@ -110,9 +117,7 @@ public class KafkaMessageConsumer {
         ApiClient apiClientProduct = new ApiClient();
         apiClientProduct.setBasePath("http://localhost:8082");
         apiClientProduct.addDefaultHeader("Authorization", "Bearer " + loginResultData.getAccessToken());
-        ProductServiceApi productServiceApi = new ProductServiceApi(apiClientProduct);
-        ConfirmReservation201Response confirmReservation = productServiceApi.confirmReservation(reservationId);
-        return confirmReservation.getReservationsStatus().equals(ConfirmReservation201Response.ReservationsStatusEnum.CONFIRMED);
+        return apiClientProduct;
     }
 
     /**
@@ -142,11 +147,9 @@ public class KafkaMessageConsumer {
         }
 
         LOGGER.info("Basket successfully converted to OrderEntity for basket ID: " + cartInfo.getCartId());
-        LOGGER.info("OrderEntity: " + orderEntity.getOrderId());
         LOGGER.info("OrderEntity: " + orderEntity.getUserId());
         LOGGER.info("OrderEntity: " + orderEntity.getReservationId());
         LOGGER.info("OrderEntity: " + orderEntity.getStatus());
-        LOGGER.info("OrderEntity Item 1: " + orderEntity.getOrderItemEntities().getFirst().getId());
         LOGGER.info("OrderEntity Item 1: " + orderEntity.getOrderItemEntities().getFirst().getProductName());
         dbService.createOrder(orderEntity);
     }

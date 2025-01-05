@@ -95,11 +95,11 @@ public class DBService {
     /**
      * Persists a new order entity into the database.
      *
-     * @param order the {@link OrderEntity} object to be persisted
+     * @param orderEntity the {@link OrderEntity} object to be persisted
      */
-    public void createOrder(OrderEntity order) {
-        em.persist(order);
-        LOGGER.info("OrderEntity saved with ID: " + order.getOrderId());
+    public void createOrder(final OrderEntity orderEntity) {
+        em.persist(orderEntity);
+        LOGGER.info("OrderEntity saved with ID: " + orderEntity.getOrderId());
     }
 
     /**

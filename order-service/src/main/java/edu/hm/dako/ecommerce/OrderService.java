@@ -102,7 +102,7 @@ public class OrderService implements OrderServiceApi {
      */
 
     @Override
-    public void cancelOrder(Long orderId, String authorizationHeaderValue) {
+    public void cancelOrder(final Long orderId, final String authorizationHeaderValue) {
         LOGGER.info("Attempting to cancel order by id " + orderId);
         validateToken(authorizationHeaderValue);
         OrderEntity orderToBeCancelled = dbService.getOrderById(orderId);
@@ -135,7 +135,7 @@ public class OrderService implements OrderServiceApi {
      * @throws WebApplicationException if the token is invalid or no orders are found
      */
     @Override
-    public OrdersResponse getOrders(String authorizationHeaderValue) {
+    public OrdersResponse getOrders(final String authorizationHeaderValue) {
         LOGGER.info("Getting Orders from User " + authorizationHeaderValue);
         validateToken(authorizationHeaderValue);
         OrdersResponse ordersResponse = new OrdersResponse();
@@ -144,25 +144,7 @@ public class OrderService implements OrderServiceApi {
         LOGGER.info("UserId " + userId + " extracted from token");
         List<OrderEntity> orderEntityList = dbService.getAllOrderEntitiesFromDB(userId);
         for (OrderEntity orderEntity : orderEntityList) {
-            Order order = new Order();
-            order.setId(orderEntity.getOrderId());
-            order.setReservationId(orderEntity.getReservationId());
-            order.setUserId(orderEntity.getUserId());
-            order.setStatus(orderEntity.getStatus());
-
-            List<OrderItem> orderItemList = new ArrayList<>();
-            for (OrderItemEntity orderItemEntity : orderEntity.getOrderItemEntities()) {
-                OrderItem orderItem = new OrderItem();
-                orderItem.setId(orderItemEntity.getId());
-                orderItem.setProductId(orderItemEntity.getProductId());
-                orderItem.setProductName(orderItemEntity.getProductName());
-                orderItem.setProductType(orderItemEntity.getProductType());
-                orderItem.setShortDescription(orderItemEntity.getShortDescription());
-                orderItem.setProductPrice(orderItemEntity.getProductPrice());
-                orderItem.setQuantity(orderItemEntity.getQuantity());
-                orderItemList.add(orderItem);
-            }
-            order.setItems(orderItemList);
+            Order order = getOrder(orderEntity);
             orderList.add(order);
         }
 
@@ -174,13 +156,73 @@ public class OrderService implements OrderServiceApi {
     }
 
     /**
+     * Converts an {@link OrderEntity} to an {@link Order}.
+     * This method maps the fields of the given {@code OrderEntity} to a new {@code Order} object
+     * and includes the list of associated {@code OrderItem} objects.
+     *
+     * @param orderEntity the {@code OrderEntity} to be converted
+     * @return the corresponding {@code Order} object
+     */
+    private static Order getOrder(final OrderEntity orderEntity) {
+        Order order = new Order();
+        order.setId(orderEntity.getOrderId());
+        order.setReservationId(orderEntity.getReservationId());
+        order.setUserId(orderEntity.getUserId());
+        order.setStatus(orderEntity.getStatus());
+
+        List<OrderItem> orderItemList = new ArrayList<>();
+        for (OrderItemEntity orderItemEntity : orderEntity.getOrderItemEntities()) {
+            OrderItem orderItem = getOrderItem(orderItemEntity);
+            orderItemList.add(orderItem);
+        }
+        order.setItems(orderItemList);
+        return order;
+    }
+
+    /**
+     * Converts an {@link OrderItemEntity} to an {@link OrderItem}.
+     * This method maps the fields of the given {@code OrderItemEntity} to a new {@code OrderItem} object.
+     *
+     * @param orderItemEntity the {@code OrderItemEntity} to be converted
+     * @return the corresponding {@code OrderItem} object
+     */
+    private static OrderItem getOrderItem(final OrderItemEntity orderItemEntity) {
+        OrderItem orderItem = new OrderItem();
+        orderItem.setId(orderItemEntity.getId());
+        orderItem.setProductId(orderItemEntity.getProductId());
+        orderItem.setProductName(orderItemEntity.getProductName());
+        orderItem.setProductType(orderItemEntity.getProductType());
+        orderItem.setShortDescription(orderItemEntity.getShortDescription());
+        orderItem.setProductPrice(orderItemEntity.getProductPrice());
+        orderItem.setQuantity(orderItemEntity.getQuantity());
+        return orderItem;
+    }
+
+    /**
+     * Cancels a reservation associated with an order.
+     *
+     * @param reservationId the ID of the reservation to be canceled
+     */
+    private void cancelReservation(final Long reservationId, final String authorizationHeaderValue) throws ApiException {
+        ApiClient apiClient = new ApiClient();
+        apiClient.setBasePath("http://localhost:8082");
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+        ProductServiceApi productServiceApi = new ProductServiceApi(apiClient);
+        DeleteReservation201Response deleteReservation201Response = productServiceApi.deleteReservation(reservationId);
+        if (deleteReservation201Response.getReservationsStatus() != DeleteReservation201Response.ReservationsStatusEnum.CANCELED) {
+            LOGGER.severe("Reservation not CANCELLED for ReservationId: " + reservationId);
+            throw new WebApplicationException(Response.status(400).build());
+        }
+    }
+
+    /**
      * Parses a JWT token and extracts its claims.
      *
      * @param authorizationHeaderValue the authorization header value containing the token
      * @return the parsed {@link JwtClaims}
      * @throws InvalidJwtException if the token is invalid or cannot be parsed
      */
-    public JwtClaims parseJwtToken(String authorizationHeaderValue) throws InvalidJwtException {
+    public JwtClaims parseJwtToken(final String authorizationHeaderValue) throws InvalidJwtException {
         String extractedToken = extractTokenFromAuthorizationHeaderValue(authorizationHeaderValue);
         String tokenInfo = new String(Base64.getUrlDecoder().decode(extractedToken.split("\\.")[1]),
                 StandardCharsets.UTF_8);
@@ -193,7 +235,7 @@ public class OrderService implements OrderServiceApi {
      * @param authorizationHeaderValue the authorization header value containing the token
      * @return the extracted token
      */
-    public String extractTokenFromAuthorizationHeaderValue(String authorizationHeaderValue) {
+    public String extractTokenFromAuthorizationHeaderValue(final String authorizationHeaderValue) {
         String extractedToken = authorizationHeaderValue;
         if (authorizationHeaderValue.startsWith("Bearer")) {
             extractedToken = authorizationHeaderValue.substring("Bearer ".length()).trim();
@@ -208,7 +250,7 @@ public class OrderService implements OrderServiceApi {
      * @return the extracted email
      * @throws WebApplicationException if the token is invalid
      */
-    public String extractEmailFromJwt(String authorizationHeaderValue) {
+    public String extractEmailFromJwt(final String authorizationHeaderValue) {
         JwtClaims claims;
         try {
             claims = parseJwtToken(authorizationHeaderValue);
@@ -227,29 +269,13 @@ public class OrderService implements OrderServiceApi {
      * @param instance   the instance URI of the problem
      * @return the generated {@link Problem}
      */
-    public Problem generateNewProblem(String title, Integer statusCode, String details, String instance) {
+    public Problem generateNewProblem(final String title, final Integer statusCode, final String details,
+                                      final String instance) {
         Problem problem = new Problem();
         problem.setTitle(title);
         problem.setStatus(statusCode);
         problem.setDetail(details);
         problem.setInstance(instance);
         return problem;
-    }
-
-    /**
-     * Cancels a reservation associated with an order.
-     *
-     * @param reservationId the ID of the reservation to be canceled
-     */
-    private void cancelReservation(Long reservationId, String authorizationHeaderValue) throws ApiException {
-        ApiClient apiClient = new ApiClient();
-        apiClient.setBasePath("http://localhost:8082");
-        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
-        ProductServiceApi productServiceApi = new ProductServiceApi(apiClient);
-        DeleteReservation201Response deleteReservation201Response = productServiceApi.deleteReservation(reservationId);
-        if (deleteReservation201Response.getReservationsStatus() != DeleteReservation201Response.ReservationsStatusEnum.CANCELED) {
-            LOGGER.severe("Reservation not CANCELLED for ReservationId: " + reservationId);
-            throw new WebApplicationException(Response.status(400).build());
-        }
     }
 }

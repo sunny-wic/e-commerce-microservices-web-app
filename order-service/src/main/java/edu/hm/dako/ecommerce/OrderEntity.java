@@ -15,11 +15,8 @@ public class OrderEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long orderId;
-    //@Column(name = "userId")
     private String userId;
-    //@Column(name = "reservationId")
     private Long reservationId;
-    //@Column(name = "status")
     private String status;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
@@ -29,7 +26,6 @@ public class OrderEntity {
      * Default constructor.
      */
     public OrderEntity() {
-
     }
 
     /**
@@ -37,7 +33,6 @@ public class OrderEntity {
      *
      * @return the unique identifier of the order.
      */
-
     public Long getOrderId() {
         return orderId;
     }

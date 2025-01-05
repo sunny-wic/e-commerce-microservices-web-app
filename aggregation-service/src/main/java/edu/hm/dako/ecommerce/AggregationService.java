@@ -411,13 +411,7 @@ public class AggregationService {
                 List<OrderItem> orderItems = new ArrayList<>();
                 if (serviceOrder.getItems() != null) {
                     for (edu.hm.dako.order.model.OrderItem serviceItem : serviceOrder.getItems()) {
-                        OrderItem orderItem = new OrderItem();
-                        orderItem.setName(serviceItem.getProductName());
-                        orderItem.setProductId(String.valueOf(serviceItem.getProductId()));
-                        orderItem.setType(serviceItem.getProductType());
-                        orderItem.setQuantity(serviceItem.getQuantity());
-                        orderItem.setPrice(serviceItem.getProductPrice());
-                        orderItem.setShortDesc(serviceItem.getShortDescription());
+                        OrderItem orderItem = mapToOrderItem(serviceItem);
                         totalPrice = totalPrice + orderItem.getPrice() * orderItem.getQuantity();
                         orderItems.add(orderItem);
                     }
@@ -428,5 +422,27 @@ public class AggregationService {
             }
         }
         return orders;
+    }
+
+    /**
+     * Maps a service-level {@code OrderItem} to a domain-level {@code OrderItem}.
+     *
+     * <p>
+     * This method converts the properties of the given service-layer order item
+     * to a new instance of the domain-layer {@code OrderItem}.
+     * </p>
+     *
+     * @param serviceItem the service-level {@code OrderItem} to be mapped, must not be {@code null}
+     * @return a new instance of {@code OrderItem} with mapped properties
+     */
+    private static OrderItem mapToOrderItem(edu.hm.dako.order.model.OrderItem serviceItem) {
+        OrderItem orderItem = new OrderItem();
+        orderItem.setName(serviceItem.getProductName());
+        orderItem.setProductId(String.valueOf(serviceItem.getProductId()));
+        orderItem.setType(serviceItem.getProductType());
+        orderItem.setQuantity(serviceItem.getQuantity());
+        orderItem.setPrice(serviceItem.getProductPrice());
+        orderItem.setShortDesc(serviceItem.getShortDescription());
+        return orderItem;
     }
 }
