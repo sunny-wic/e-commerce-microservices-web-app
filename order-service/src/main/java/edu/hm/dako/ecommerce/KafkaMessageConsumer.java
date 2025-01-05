@@ -124,7 +124,7 @@ public class KafkaMessageConsumer {
     public void convertCartToOrderEntity(final Cart cartInfo) {
         LOGGER.info("Converting Basket to OrderEntity for basketId: " + cartInfo.getCartId());
         OrderEntity orderEntity = new OrderEntity();
-        orderEntity.setUserId(cartInfo.getCartId());
+        orderEntity.setUserId(cartInfo.getUserId());
         orderEntity.setReservationId(cartInfo.getReservationId());
         LOGGER.fine("OrderFields without Items mapped for basketId: " + cartInfo.getCartId());
 
@@ -142,6 +142,12 @@ public class KafkaMessageConsumer {
         }
 
         LOGGER.info("Basket successfully converted to OrderEntity for basket ID: " + cartInfo.getCartId());
+        LOGGER.info("OrderEntity: " + orderEntity.getOrderId());
+        LOGGER.info("OrderEntity: " + orderEntity.getUserId());
+        LOGGER.info("OrderEntity: " + orderEntity.getReservationId());
+        LOGGER.info("OrderEntity: " + orderEntity.getStatus());
+        LOGGER.info("OrderEntity Item 1: " + orderEntity.getOrderItemEntities().getFirst().getId());
+        LOGGER.info("OrderEntity Item 1: " + orderEntity.getOrderItemEntities().getFirst().getProductName());
         dbService.createOrder(orderEntity);
     }
 }

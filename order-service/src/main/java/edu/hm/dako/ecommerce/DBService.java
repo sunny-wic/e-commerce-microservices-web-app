@@ -99,6 +99,7 @@ public class DBService {
      */
     public void createOrder(OrderEntity order) {
         em.persist(order);
+        LOGGER.info("OrderEntity saved with ID: " + order.getOrderId());
     }
 
     /**
