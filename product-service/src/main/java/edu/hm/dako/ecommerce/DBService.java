@@ -119,6 +119,7 @@ public class DBService {
      */
     public void removeReservationWithID(final Long id) {
         em.remove(em.find(ReservationEntity.class, id));
+
     }
 
     /**

@@ -155,6 +155,7 @@ public class AggregationService {
         validateToken(authorizationHeaderValue);
         try {
             ProductServiceApi productServiceApi = new ProductServiceApi(apiClient);
+
             LOGGER.info("received data about a new product with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to product service: " + objectMapper.writeValueAsString(productData));
             edu.hm.dako.product.model.Product newProduct = new edu.hm.dako.product.model.Product();
             newProduct.setName(productData.getName());

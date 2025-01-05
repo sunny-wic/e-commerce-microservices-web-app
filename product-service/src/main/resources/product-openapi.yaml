@@ -242,7 +242,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Product'
-
     Product:
       type: object
       properties:

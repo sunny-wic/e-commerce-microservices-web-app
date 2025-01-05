@@ -147,5 +147,4 @@ public class ProductEntity {
     public void setProductType(final String productType) {
         this.productType = productType;
     }
-
 }

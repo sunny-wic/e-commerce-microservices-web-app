@@ -303,6 +303,7 @@ public class ProductService implements ProductServiceApi {
      */
     private Product convertToProduct(final ProductEntity entity) {
         Product convertedProduct = new Product();
+
         if (entity.getId() != null) {
             convertedProduct.setId(entity.getId());
         }
