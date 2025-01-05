@@ -12,6 +12,7 @@ import edu.hm.dako.model.Cart;
 import edu.hm.dako.model.Problem;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import java.util.logging.Logger;
@@ -21,7 +22,7 @@ import java.util.logging.Logger;
  * src/main/resources/checkout-openapi.yaml Open API specification.
  */
 @ApplicationScoped
-
+@Transactional
 public class CheckoutService implements CheckoutServiceApi {
 
     private static final Logger LOGGER = Logger.getLogger(CheckoutService.class.getName());
@@ -51,19 +52,59 @@ public class CheckoutService implements CheckoutServiceApi {
     @Override
     public Cart checkoutCarts(Cart cart, String authorizationHeaderValue) {
         // Validate the input cart
+        LOGGER.info("starts to validate the cart");
         validateCart(cart);
         LOGGER.info("1");
-        // Validate the authorization token and extract user ID
-        String userId = validateAndExtractUserId(authorizationHeaderValue);
+        LOGGER.info("Cart validation successful");
+
+        // validates token
+        LOGGER.info("starting to validate the Token");
+        tokenValidation.validateToken(authorizationHeaderValue);
         LOGGER.info("2");
+        LOGGER.info("Token Validation successful");
+
+        // Validate the authorization token and extract user ID
+        LOGGER.info("starting to validate the cart");
+        String userId = validateAndExtractUserId(authorizationHeaderValue);
+        LOGGER.info("Validation of uthorization token and extract user ID successful");
+
         // Prepare and store the cart entity in the database
+        LOGGER.info("Starting to prepare and store the cart in the database");
         CartEntity savedCart = prepareAndStoreCart(cart, userId);
-        LOGGER.info("3");
+        LOGGER.info("CartEntity: " + savedCart.getId());
+        LOGGER.info("User Id: " + savedCart.getUserid());
+        LOGGER.info("User E-Mail: " + savedCart.getUserEmail());
+        LOGGER.info("Reservation Id: " + savedCart.getReservationId());
+        LOGGER.info("1.CartItemEntity: ");
+        LOGGER.info("Product id " + savedCart.getCartItems().getFirst().getProductId());
+        LOGGER.info("Product Price: " + savedCart.getCartItems().getFirst().getPrice());
+        LOGGER.info("Product Amount: " + savedCart.getCartItems().getFirst().getAmount());
+        LOGGER.info("Product Name: " + savedCart.getCartItems().getFirst().getName());
+        LOGGER.info("Product Type: " + savedCart.getCartItems().getFirst().getProductType());
+        LOGGER.info("Product Desc: " + savedCart.getCartItems().getFirst().getShortDescription());
+
+        if (savedCart.getCartItems().size() > 1) {
+            LOGGER.info("2.CartItemEntity: ");
+            LOGGER.info("Product id " + savedCart.getCartItems().get(1).getProductId());
+            LOGGER.info("Product Price: " + savedCart.getCartItems().get(1).getPrice());
+            LOGGER.info("Product Amount: " + savedCart.getCartItems().get(1).getAmount());
+            LOGGER.info("Product Name: " + savedCart.getCartItems().get(1).getName());
+            LOGGER.info("Product Type: " + savedCart.getCartItems().get(1).getProductType());
+            LOGGER.info("Product Desc: " + savedCart.getCartItems().get(1).getShortDescription());
+
+        }
+
+        LOGGER.info("Preparation and store the cart in the database successful");
+
         // Process reservation for the cart
+        LOGGER.info("starts to reservation process");
         Cart cartWithReservationId = processReservation(savedCart, authorizationHeaderValue);
-        LOGGER.info("4");
+        LOGGER.info("Reservation process successful");
+
         // Send the cart with reservation to Kafka
+        LOGGER.info("starts to send cart to Order Service");
         sendCartToKafka(cartWithReservationId);
+        LOGGER.info("Sending to Order Service successful");
 
         LOGGER.info("Checkout process completed successfully.");
         return cartWithReservationId;
@@ -100,6 +141,9 @@ public class CheckoutService implements CheckoutServiceApi {
                             .build()
             );
         }
+
+        tokenValidation.validateToken(authorizationHeaderValue);
+
         try {
             return tokenValidation.extractEmailFromJwt(authorizationHeaderValue);
         } catch (Exception e) {
@@ -148,11 +192,30 @@ public class CheckoutService implements CheckoutServiceApi {
             LOGGER.info("Processing Reservation for UserId: " + cartEntity.getUserid());
             LOGGER.info("Cart Items: " + (cartEntity.getCartItems() != null ? cartEntity.getCartItems().size() : null));
 
-            return reservationService.convertCartToReservation(
-                    converter.mapToCartModel(cartEntity),
-                    cartEntity.getUserid(),
-                    authorizationHeaderValue
-            );
+            Cart cart = converter.mapToCartModel(cartEntity);
+            LOGGER.info("Cart id: " + cart.getCartId());
+            LOGGER.info("User Id : " + cart.getUserId());
+            LOGGER.info("User E-Mail: " + cart.getUserEmail());
+            LOGGER.info("Reservation Id: " + cart.getReservationId());
+            LOGGER.info("1. CartItemEntity ID : " + cart.getCartItems().getFirst().getId());
+            LOGGER.info("Product Id: " + cart.getCartItems().getFirst().getProductId());
+            LOGGER.info("Product Price: " + cart.getCartItems().getFirst().getPrice());
+            LOGGER.info("Product Amount: " + cart.getCartItems().getFirst().getAmount());
+            LOGGER.info("Product Name: " + cart.getCartItems().getFirst().getName());
+            LOGGER.info("Product Type: " + cart.getCartItems().getFirst().getProductType());
+            LOGGER.info("Product Desc: " + cart.getCartItems().getFirst().getShortDescription());
+
+            if (cart.getCartItems().size() > 1) {
+                LOGGER.info("2.CartItemEntity ID : " + cart.getCartItems().get(1).getId());
+                LOGGER.info("Product Id: " + cart.getCartItems().get(1).getProductId());
+                LOGGER.info("Product Price: " + cart.getCartItems().get(1).getPrice());
+                LOGGER.info("Product Amount: " + cart.getCartItems().get(1).getAmount());
+                LOGGER.info("Product Name: " + cart.getCartItems().get(1).getName());
+                LOGGER.info("Product Type: " + cart.getCartItems().get(1).getProductType());
+                LOGGER.info("Product Desc: " + cart.getCartItems().get(1).getShortDescription());
+            }
+
+            return reservationService.convertCartToReservation(cart, cartEntity.getUserid(), authorizationHeaderValue);
         } catch (ApiException e) {
             LOGGER.severe("Reservation API error: " + e.getMessage());
             throw new WebApplicationException(
@@ -169,7 +232,8 @@ public class CheckoutService implements CheckoutServiceApi {
      * @param cart The cart to send.
      * @throws WebApplicationException if there is a JSON processing error.
      */
-    private void sendCartToKafka(Cart cart) {
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public void sendCartToKafka(Cart cart) {
         try {
             kafkaService.publishCloudEvent(cart);
         } catch (JsonProcessingException e) {

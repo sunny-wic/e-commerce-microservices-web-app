@@ -6,6 +6,7 @@ import edu.hm.dako.model.Cart;
 import edu.hm.dako.model.CartItem;
 
 import jakarta.enterprise.context.ApplicationScoped;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -34,7 +35,7 @@ public class Converter {
     public CartEntity mapToCartEntity(final Cart cart, final String userId) {
         CartEntity cartEntity = new CartEntity();
         cartEntity.setUserid(userId);
-
+        cartEntity.setUserEmail(userId);
         // Konvertiere die CartItems
         List<CartItemEntity> cartItemEntities = cart.getCartItems().stream()
                 .map(this::mapToCartItemEntity)
@@ -50,10 +51,16 @@ public class Converter {
      * @return Die konvertierte `CartItemEntity`.
      */
     public CartItemEntity mapToCartItemEntity(final CartItem cartItem) {
+        if (cartItem.getProductId() == null) {
+            throw new IllegalArgumentException("Product id must not be null");
+        }
         CartItemEntity cartItemEntity = new CartItemEntity();
-        cartItemEntity.setName(cartItem.getName()); // Setze den Produktnamen
-        cartItemEntity.setProductId(cartItemEntity.getProductId());
-        cartItemEntity.setAmount(cartItem.getAmount()); // Setze die Anzahl
+        cartItemEntity.setName(cartItem.getName());
+        cartItemEntity.setProductId(cartItem.getProductId());
+        cartItemEntity.setAmount(cartItem.getAmount());
+        cartItemEntity.setPrice(cartItem.getPrice());
+        cartItemEntity.setProductType(cartItem.getProductType());
+        cartItemEntity.setShortDescription(cartItem.getShortDescription());
         return cartItemEntity;
     }
 
@@ -69,6 +76,9 @@ public class Converter {
             throw new IllegalArgumentException("Cart entity is null");
         }
         Cart cart = new Cart();
+        cart.setCartId(String.valueOf(cartEntity.getId()));
+        cart.setUserId(String.valueOf(cartEntity.getUserid()));
+        cart.setUserEmail(cartEntity.getUserid());
         cart.setCartItems(cartEntity.getCartItems().stream()
                 .map(this::mapToCartItemModel)
                 .collect(Collectors.toList()));
@@ -87,6 +97,9 @@ public class Converter {
         cartItem.setAmount(cartItemEntity.getAmount());
         cartItem.setName(cartItemEntity.getName());
         cartItem.setProductId(cartItemEntity.getProductId());
+        cartItem.setPrice(cartItemEntity.getPrice());
+        cartItem.setProductType(cartItemEntity.getProductType());
+        cartItem.setShortDescription(cartItemEntity.getShortDescription());
         return cartItem;
     }
 }

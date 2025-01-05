@@ -54,7 +54,7 @@ public class ReservationService {
         // Produkte mit der ProductService API reservieren
         Reservation reservationResult = reserveProducts(reservation, authorizationHeaderValue);
 
-        LOGGER.info("Reservierungsergebnis vom ProductService erhalten: " + reservationResult);
+        LOGGER.info("Reservierungsergebnis vom ProductService erhalten: " + reservationResult.getReservationsStatus());
 
         // Original-Warenkorb mit der Reservierungs-ID aktualisieren
         updateCartWithReservation(cart, reservationResult);

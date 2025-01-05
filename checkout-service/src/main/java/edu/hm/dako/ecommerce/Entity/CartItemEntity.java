@@ -12,9 +12,9 @@ public class CartItemEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Long id;
 
-    private long productId;
+    private Long productId;
 
     private String name;
 
@@ -29,17 +29,21 @@ public class CartItemEntity {
     public CartItemEntity() {
     }
 
-    public CartItemEntity(final int id, final String name, final int amount) {
+    public CartItemEntity(final Long id, final Long productId, final String name, final int amount, final double price, final String productType, final String shortDescription) {
         this.id = id;
+        this.productId = productId;
         this.name = name;
         this.amount = amount;
+        this.price = price;
+        this.productType = productType;
+        this.shortDescription = shortDescription;
     }
 
-    public int getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(Long id) {
         this.id = id;
     }
 
@@ -68,12 +72,11 @@ public class CartItemEntity {
         return price;
     }
 
-    public long setProductId(long productId) {
+    public void setProductId(Long productId) {
         this.productId = productId;
-        return productId;
     }
 
-    public long getProductId() {
+    public Long getProductId() {
         return productId;
     }
 
