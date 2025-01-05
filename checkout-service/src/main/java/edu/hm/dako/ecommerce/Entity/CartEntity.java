@@ -18,7 +18,9 @@ public class CartEntity {
 
     private String userid;
 
-    private long reservationId;
+    private Long reservationId;
+
+    private String userEmail;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<CartItemEntity> cartItems;
@@ -53,6 +55,14 @@ public class CartEntity {
 
     public void setReservationId(Long reservationId) {
         this.reservationId = reservationId;
+    }
+
+    public String getUserEmail() {
+        return userEmail;
+    }
+
+    public void setUserEmail(String userEmail) {
+        this.userEmail = userEmail;
     }
 
     @Override

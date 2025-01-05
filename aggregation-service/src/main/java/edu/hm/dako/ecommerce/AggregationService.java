@@ -10,8 +10,6 @@ import edu.hm.dako.authentication.model.LoginResultData;
 import edu.hm.dako.product.ProductServiceApi;
 import edu.hm.dako.product.model.ProductList;
 import edu.hm.dako.checkout.CheckoutServiceApi;
-import edu.hm.dako.checkout.model.Cart;
-import edu.hm.dako.checkout.model.CartItem;
 import edu.hm.dako.order.OrderServiceApi;
 import edu.hm.dako.order.model.OrdersResponse;
 import jakarta.inject.Inject;
@@ -203,7 +201,13 @@ public class AggregationService {
     @POST
     @Path("checkout")
     public void checkout(final Cart cart, @HeaderParam("Authorization") final String authorizationHeaderValue) {
+
         // adding products is only possible for logged-in users
+        ApiClient apiClient = new ApiClient();
+        apiClient.setBasePath("http://localhost:8083");
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+
+        // validating Token
         validateToken(authorizationHeaderValue);
         try {
             LOGGER.info("received checkout data with Authorization header " + authorizationHeaderValue + ", needs to be forwarded to checkout service: " + objectMapper.writeValueAsString(cart));
@@ -211,7 +215,7 @@ public class AggregationService {
             LOGGER.log(Level.SEVERE, "Could not unmarshall cart Data " + cart);
         }
 
-        CheckoutServiceApi checkoutServiceApi = new CheckoutServiceApi(new ApiClient());
+        CheckoutServiceApi checkoutServiceApi = new CheckoutServiceApi(apiClient);
         try {
             checkoutServiceApi.checkoutCarts(convertCart(cart));
         } catch (ApiException e) {
@@ -220,23 +224,35 @@ public class AggregationService {
         }
     }
 
-    private Cart convertCart(final Cart cart) {
-        Cart convertedCart = new Cart();
-        List<CartItem> convertedCartItems = new ArrayList<>();
+    private edu.hm.dako.checkout.model.Cart convertCart(final Cart cart) {
+        edu.hm.dako.checkout.model.Cart convertedCart = new edu.hm.dako.checkout.model.Cart();
+        List<edu.hm.dako.checkout.model.CartItem> convertedCartItems = new ArrayList<>();
 
         for (CartItem cartItem : cart.getCartItems()) {
             convertedCartItems.add(convertCartItem(cartItem));
         }
 
         convertedCart.setCartItems(convertedCartItems);
+        LOGGER.info("convertCartItem läuft durch");
         return convertedCart;
     }
 
-    private CartItem convertCartItem(final CartItem cartItem) {
-        CartItem convertedItem = new CartItem();
-        convertedItem.setId(cartItem.getId());
+    private edu.hm.dako.checkout.model.CartItem convertCartItem(final CartItem cartItem) {
+        edu.hm.dako.checkout.model.CartItem convertedItem = new edu.hm.dako.checkout.model.CartItem();
+        convertedItem.setId(Long.valueOf(cartItem.getProduct().getId()));
+        LOGGER.info("convertedItem.Id = " + convertedItem.getId());
         convertedItem.setAmount(cartItem.getAmount());
-        convertedItem.setProductId(cartItem.getProductId());
+        LOGGER.info("convertedItem.Amount = " + convertedItem.getAmount());
+        convertedItem.setProductId(Long.valueOf(cartItem.getProduct().getId()));
+        LOGGER.info("convertedItem.ProductId = " + convertedItem.getProductId());
+        convertedItem.setName(cartItem.getProduct().getName());
+        LOGGER.info("convertedItem.Name = " + convertedItem.getName());
+        convertedItem.setProductType(cartItem.getProduct().getType());
+        LOGGER.info("convertedItem.Type = " + convertedItem.getProductType());
+        convertedItem.setPrice(cartItem.getProduct().getPrice());
+        LOGGER.info("convertedItem.Price = " + convertedItem.getPrice());
+        convertedItem.setShortDescription(cartItem.getProduct().getShortDesc());
+        LOGGER.info("convertedItem.ShortDesc = " + convertedItem.getShortDescription());
         return convertedItem;
     }
 
