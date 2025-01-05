@@ -189,7 +189,7 @@ public class AggregationService {
         productDisplayDto.setPrice(product.getPrice());
         productDisplayDto.setShortDesc(product.getShortDescription());
         productDisplayDto.setDescription(product.getDescription());
-        productDisplayDto.setType(product.getName());
+        productDisplayDto.setType(product.getProductType());
         return productDisplayDto;
     }
 
