@@ -32,7 +32,7 @@ public class DBService {
         productEntity1.setPrice(19.99);
         productEntity1.setShortDescription("Short description of Test Product 1");
         productEntity1.setDescription("Detailed description of Test Product 1");
-        productEntity1.setAvailableStock(100);
+        productEntity1.setAvailableStock(2);
         productEntity1.setProductType("Flip-Flops");
         em.persist(productEntity1);
 
@@ -41,7 +41,7 @@ public class DBService {
         productEntity2.setPrice(29.99);
         productEntity2.setShortDescription("Short description of Test Product 2");
         productEntity2.setDescription("Detailed description of Test Product 2");
-        productEntity2.setAvailableStock(200);
+        productEntity2.setAvailableStock(3);
         productEntity2.setProductType("Sneaker");
         em.persist(productEntity2);
 
@@ -50,7 +50,7 @@ public class DBService {
         productEntity3.setPrice(39.99);
         productEntity3.setShortDescription("Short description of Test Product 3");
         productEntity3.setDescription("Detailed description of Test Product 3");
-        productEntity3.setAvailableStock(300);
+        productEntity3.setAvailableStock(0);
         productEntity3.setProductType("Laufschuhe");
         em.persist(productEntity3);
     }
