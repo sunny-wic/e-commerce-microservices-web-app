@@ -27,31 +27,40 @@ public class DBService {
     @Startup
     void init() {
         ProductEntity productEntity1 = new ProductEntity();
-        productEntity1.setName("Test Product 1");
+        productEntity1.setName("Beach Flip-Flops");
         productEntity1.setPrice(19.99);
-        productEntity1.setShortDescription("Short description of Test Product 1");
-        productEntity1.setDescription("Detailed description of Test Product 1");
-        productEntity1.setAvailableStock(2);
+        productEntity1.setShortDescription("Lightweight flip-flops for the beach");
+        productEntity1.setDescription("Comfortable flip-flops ideal for warm weather and casual outings.");
+        productEntity1.setAvailableStock(10);
         productEntity1.setProductType("Flip-Flops");
         em.persist(productEntity1);
 
         ProductEntity productEntity2 = new ProductEntity();
-        productEntity2.setName("Test Product 2");
-        productEntity2.setPrice(29.99);
-        productEntity2.setShortDescription("Short description of Test Product 2");
-        productEntity2.setDescription("Detailed description of Test Product 2");
-        productEntity2.setAvailableStock(3);
+        productEntity2.setName("Velocity Pro Runners");
+        productEntity2.setPrice(49.99);
+        productEntity2.setShortDescription("High-performance running shoes for athletes");
+        productEntity2.setDescription("Engineered for maximum comfort and speed, these running shoes feature advanced cushioning and breathable materials. Ideal for runners aiming to achieve their personal best, whether on the track or the trail.");
+        productEntity2.setAvailableStock(12);
         productEntity2.setProductType("Sneaker");
         em.persist(productEntity2);
 
         ProductEntity productEntity3 = new ProductEntity();
-        productEntity3.setName("Test Product 3");
-        productEntity3.setPrice(39.99);
-        productEntity3.setShortDescription("Short description of Test Product 3");
-        productEntity3.setDescription("Detailed description of Test Product 3");
-        productEntity3.setAvailableStock(0);
+        productEntity3.setName("Trailblaze Runners");
+        productEntity3.setPrice(59.99);
+        productEntity3.setShortDescription("Rugged shoes for rocky terrain");
+        productEntity3.setDescription("Providing stability and traction for off-road trails and mountain paths.");
+        productEntity3.setAvailableStock(3);
         productEntity3.setProductType("Laufschuhe");
         em.persist(productEntity3);
+
+        ProductEntity productEntity4 = new ProductEntity();
+        productEntity4.setName("Limitless Street Kicks");
+        productEntity4.setPrice(79.99);
+        productEntity4.setShortDescription("Trend-setting sneakers for urban explorers");
+        productEntity4.setDescription("The ultimate sneakers for trendsetters, combining cutting-edge design with unparalleled comfort. Perfect for making a statement in the streets and staying ahead in the fashion game.");
+        productEntity4.setAvailableStock(0);
+        productEntity4.setProductType("Sneaker");
+        em.persist(productEntity4);
     }
 
     /**
