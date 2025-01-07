@@ -290,6 +290,6 @@ public class CheckoutService implements CheckoutServiceApi {
             "No valid token",
             Response.Status.UNAUTHORIZED.getStatusCode(),
             "Provided token is not valid",
-            "http://localhost:8084/"
+            "http://localhost:8083/"
     );
 }
