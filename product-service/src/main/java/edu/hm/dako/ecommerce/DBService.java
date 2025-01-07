@@ -8,7 +8,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import jakarta.transaction.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -204,7 +203,7 @@ public class DBService {
      *
      * @param reservationEntity the reservation entity to be saved
      */
-    public void saveReservation(ReservationEntity reservationEntity) {
+    public void saveReservation(final ReservationEntity reservationEntity) {
         em.persist(reservationEntity);
     }
 
@@ -214,7 +213,7 @@ public class DBService {
      * @param reservationId the ID of the reservation to retrieve
      * @return the {@link ReservationEntity} corresponding to the given ID, or {@code null} if no entity is found
      */
-    public ReservationEntity getReservationById(Long reservationId) {
+    public ReservationEntity getReservationById(final Long reservationId) {
         // Die Reservierung anhand der ID aus der Datenbank abrufen
         return em.find(ReservationEntity.class, reservationId);
     }

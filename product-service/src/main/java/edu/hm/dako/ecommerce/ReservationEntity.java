@@ -49,15 +49,25 @@ public class ReservationEntity {
      * Sets a list of reservation items.
      * @param reservationProductItems The List with ReservationProduct-Items to be set.
      */
-    public void setReservationProductItems(List<ReservationProductItems> reservationProductItems) {
+    public void setReservationProductItems(final List<ReservationProductItems> reservationProductItems) {
         this.reservationProductItems = reservationProductItems;
     }
 
+    /**
+     * Retrieves the current status of the reservation.
+     *
+     * @return the reservation status as an enum value of ReservationsStatusEnum.
+     */
     public Reservation.ReservationsStatusEnum getReservationStatus() {
         return reservationStatus;
     }
 
-    public void setReservationStatus(Reservation.ReservationsStatusEnum reservationStatus) {
+    /**
+     * Sets the status of the reservation.
+     *
+     * @param reservationStatus the new status of the reservation, represented as an enum value of ReservationsStatusEnum.
+     */
+    public void setReservationStatus(final Reservation.ReservationsStatusEnum reservationStatus) {
         this.reservationStatus = reservationStatus;
     }
 

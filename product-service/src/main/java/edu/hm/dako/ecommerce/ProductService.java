@@ -358,7 +358,7 @@ public class ProductService implements ProductServiceApi {
      * @return The extracted user ID.
      * @throws WebApplicationException if the token is invalid.
      */
-    private String validateAndExtractUserId(String authorizationHeaderValue) {
+    private String validateAndExtractUserId(final String authorizationHeaderValue) {
         if (authorizationHeaderValue == null || authorizationHeaderValue.isEmpty()) {
             LOGGER.warning("Unauthorized access attempt with token: " + authorizationHeaderValue);
             throw new WebApplicationException(unauthorized.getTitle(),
@@ -434,7 +434,7 @@ public class ProductService implements ProductServiceApi {
      * @return the extracted email
      * @throws WebApplicationException if the token is invalid
      */
-    public String extractEmailFromJwt(String authorizationHeaderValue) {
+    public String extractEmailFromJwt(final String authorizationHeaderValue) {
         JwtClaims claims;
         try {
             claims = parseJwtToken(authorizationHeaderValue);

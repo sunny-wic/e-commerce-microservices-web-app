@@ -17,35 +17,75 @@ public class ReservationProductItems {
     @JoinColumn(name = "reservation_id")
     private ReservationEntity reservation;
 
+    /**
+     * Retrieves the unique identifier of this entity.
+     *
+     * @return the unique identifier (ID) of the entity.
+     */
     public Long getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    /**
+     * Sets the unique identifier of this entity.
+     *
+     * @param id the unique identifier (ID) to be set.
+     */
+    public void setId(final Long id) {
         this.id = id;
     }
 
+    /**
+     * Retrieves the ID of the associated reservation.
+     *
+     * @return the reservation ID.
+     */
     public Long getReservationId() {
         return reservationId;
     }
 
-    public void setReservationId(Long reservationId) {
+    /**
+     * Sets the ID of the associated reservation.
+     *
+     * @param reservationId the reservation ID to be set.
+     */
+    public void setReservationId(final Long reservationId) {
         this.reservationId = reservationId;
     }
 
+    /**
+     * Retrieves the ID of the associated product.
+     *
+     * @return the product ID.
+     */
     public Long getProductId() {
         return this.productId;
     }
 
-    public void setProductId(Long productId) {
+    /**
+     * Sets the ID of the associated product.
+     *
+     * @param productId the product ID to be set.
+     */
+    public void setProductId(final Long productId) {
         this.productId = productId;
     }
 
+    /**
+     * Retrieves the quantity of the product reserved.
+     *
+     * @return the quantity of the reserved product.
+     */
     public Integer getQuantity() {
         return this.quantity;
     }
 
-    public void setQuantity(Integer quantity) {
+    /**
+     * Sets the quantity of the product to be reserved.
+     *
+     * @param quantity the quantity of the reserved product to be set.
+     */
+    public void setQuantity(final Integer quantity) {
         this.quantity = quantity;
     }
 
