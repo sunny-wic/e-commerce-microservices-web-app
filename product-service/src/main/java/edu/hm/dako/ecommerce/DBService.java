@@ -61,6 +61,7 @@ public class DBService {
         productEntity4.setAvailableStock(0);
         productEntity4.setProductType("Sneaker");
         em.persist(productEntity4);
+
     }
 
     /**
