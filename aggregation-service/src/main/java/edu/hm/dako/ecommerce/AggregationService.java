@@ -58,20 +58,20 @@ public class AggregationService {
 
         List<Order> orders = new ArrayList<>();
 
-            // API-Client erstellen
-            ApiClient apiClient = new ApiClient();
-            apiClient.setBasePath("http://localhost:8084"); // Basis-URL des Order-Service
-            apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
+        // API-Client erstellen
+        ApiClient apiClient = new ApiClient();
+        apiClient.setBasePath("http://localhost:8084"); // Basis-URL des Order-Service
+        apiClient.addDefaultHeader("Authorization", authorizationHeaderValue);
 
-            // OrderServiceApi aufrufen
-            OrderServiceApi orderServiceApi = new OrderServiceApi(apiClient);
-            OrdersResponse ordersResponse = orderServiceApi.getOrders();
+        // OrderServiceApi aufrufen
+        OrderServiceApi orderServiceApi = new OrderServiceApi(apiClient);
+        OrdersResponse ordersResponse = orderServiceApi.getOrders();
 
-            // Sicherstellen, dass OrdersResponse gültig ist
-            if (ordersResponse != null && ordersResponse.getOrders() != null) {
-                LOGGER.info("Orders successfully fetched from OrderService. Total orders: " + ordersResponse.getOrders().size());
-                orders = mapOrdersResponseToOrders(ordersResponse);
-            }
+        // Sicherstellen, dass OrdersResponse gültig ist
+        if (ordersResponse != null && ordersResponse.getOrders() != null) {
+            LOGGER.info("Orders successfully fetched from OrderService. Total orders: " + ordersResponse.getOrders().size());
+            orders = mapOrdersResponseToOrders(ordersResponse);
+        }
         return orders;
     }
 
