@@ -41,7 +41,7 @@ public class DBService {
         productEntity2.setShortDescription("High-performance running shoes for athletes");
         productEntity2.setDescription("Engineered for maximum comfort and speed, these running shoes feature advanced cushioning and breathable materials. Ideal for runners aiming to achieve their personal best, whether on the track or the trail.");
         productEntity2.setAvailableStock(12);
-        productEntity2.setProductType("Sneaker");
+        productEntity2.setProductType("Laufschuhe");
         em.persist(productEntity2);
 
         ProductEntity productEntity3 = new ProductEntity();
